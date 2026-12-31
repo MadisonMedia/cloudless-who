@@ -16,7 +16,7 @@ A Home Assistant integration that knows who is at the dashboard. Each person get
 - **A quick switch of person** at each dashboard: a small picture at the top right, a card for wall tablets, and a switcher other cards embed.
 - **Devices.** Who recognises each browser and app by its login and finds it again after a new login. Per device: which persons can be chosen, the default person, how long a PIN lasts (one action, some minutes, or until the next switch), and whether a person may go beyond the rights of the HA user with their PIN. A tablet can have a main person it returns to after a while without use.
 - **Rooms.** Turn an area on as a room and assign it a person by hand, from the card, a select or an action.
-- **A page for admins** with persons, rights, devices, rooms, the log and an export. No YAML; English and German.
+- **A page for admins** with persons, rights, devices, rooms and an export, and **a log** with filters and CSV export, shared with other building blocks. No YAML; English and German.
 
 ## Install
 

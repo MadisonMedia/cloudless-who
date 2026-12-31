@@ -141,9 +141,9 @@ async def test_devices_log_export(hass: HomeAssistant, setup_who, hass_ws_client
     assert msg["result"][0]["name"] == "Küchen-Tablet"
     assert (await _cmd(admin, "hello", client_id=CLIENT))["result"]["device"]["overlay"] == "off"
 
-    log = (await _cmd(admin, "log", limit=2))["result"]
+    log = (await _cmd(admin, "log", limit=2))["result"]["entries"]
     assert [e["kind"] for e in log] == ["device", "switch"]
-    older = (await _cmd(admin, "log", limit=10, before=log[-1]["n"]))["result"]
+    older = (await _cmd(admin, "log", limit=10, before=log[-1]["n"]))["result"]["entries"]
     assert older[0]["n"] < log[-1]["n"]
 
     export = (await _cmd(admin, "export"))["result"]
