@@ -313,7 +313,8 @@ async def ws_log(hass: HomeAssistant, connection: Connection, msg: dict[str, Any
         devices={did: device["name"] for did, device in who.devices.items()},
         areas={area.id: area.name for area in ar.async_get(hass).async_list_areas()},
     )
-    page = log_page(reversed(who.log.entries), describer(msg["language"], names), msg)
+    entries, describe = who.log.newest_first(), describer(msg["language"], names)
+    page = await hass.async_add_executor_job(log_page, entries, describe, msg)
     if "before" not in msg:
         page["filters"] = {
             **labels(msg["language"]),

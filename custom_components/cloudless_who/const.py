@@ -9,10 +9,11 @@ DOMAIN: Final = "cloudless_who"
 NAME: Final = "Cloudless Who"
 
 STORAGE_KEY: Final = f"{DOMAIN}.data"
-LOG_KEY: Final = f"{DOMAIN}.log"
+LOG_FOLDER: Final = f"{DOMAIN}.logs"
+# The last 5000 entries, as Who kept them up to 0.1.0b2.
+OLD_LOG_KEY: Final = f"{DOMAIN}.log"
 STORAGE_VERSION: Final = 1
 SAVE_DELAY: Final = 2
-LOG_SIZE: Final = 5000
 
 PANEL_URL: Final = "cloudless-who"
 PANEL_COMPONENT: Final = "cloudless-who-panel"

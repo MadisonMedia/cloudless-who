@@ -16,6 +16,12 @@ from custom_components.cloudless_who.const import DOMAIN
 pytest_plugins = "pytest_homeassistant_custom_component"
 
 
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir: str) -> str:
+    """The log writes real files, so every test gets a folder of its own."""
+    return hass_tmp_config_dir
+
+
 @pytest.fixture(autouse=True)
 def _enable(enable_custom_integrations: None) -> None:
     """Allow the custom integration to load."""
