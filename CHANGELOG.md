@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0b4
+
+Restart Home Assistant after updating, then reload the browser or app once.
+
+### Changed
+
+- **The logos of the Cloudless building blocks** in the shared header, on the page for a building block that is not set up yet, and for the entry "Cloudless" in the sidebar and in the settings of Home Assistant. Home Assistant itself only draws icons in one color, so after an update of Home Assistant the two entries may show in shades of gray.
+
 ## 0.1.0b3
 
 After updating, restart Home Assistant and reload the browser.
