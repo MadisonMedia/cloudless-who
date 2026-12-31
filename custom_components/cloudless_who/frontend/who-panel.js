@@ -1,22 +1,16 @@
-// Who settings page: persons, rights, devices, rooms, log and general settings.
+// Who settings page: persons, rights, devices, rooms and general settings.
 
 const S = await import(new URL(`./who-shared.js${new URL(import.meta.url).search}`, import.meta.url).href);
 const { esc, fmt, svg, avatar, clone } = S;
 
 const WS = "cloudless_who";
-const TABS = ["persons", "rights", "devices", "rooms", "log", "general"];
-const TAB_ICONS = { persons: "users", rights: "shield", devices: "tablet", rooms: "room", log: "list", general: "sliders" };
+const TABS = ["persons", "rights", "devices", "rooms", "general"];
+const TAB_ICONS = { persons: "users", rights: "shield", devices: "tablet", rooms: "room", general: "sliders" };
 const LEVELS = ["allow", "pin", "deny"];
 const LEVEL_ICONS = { allow: "check", pin: "lock", deny: "deny" };
 const PIN_MODES = ["none", "login", "functions"];
 const OVERLAYS = ["top_right", "bottom_right", "off"];
 const VALID = ["action", "minutes", "switch"];
-const LOG_KINDS = ["switch", "return", "pin_wrong", "locked", "unlock", "pin_set", "rights", "persons", "device", "room"];
-const LOG_ICONS = {
-  switch: "swap", return: "return", pin_wrong: "alert", locked: "lock", unlock: "unlock",
-  pin_set: "key", rights: "shield", persons: "users", device: "tablet", room: "room",
-};
-const LOG_PAGE = 200;
 const DOMAINS = { cloudless_who: "Who", cloudless_mixtape: "Mixtape", cloudless_maestro: "Maestro", cloudless_crescendo: "Crescendo", cloudless_biome: "Biome" };
 
 const T = {
@@ -32,7 +26,7 @@ const T = {
     choosePerson: "Person wechseln",
     loadError: "Die Einstellungen konnten nicht geladen werden.",
     retry: "Erneut versuchen",
-    tabs: { persons: "Personen", rights: "Rechte", devices: "Geräte", rooms: "Räume", log: "Protokoll", general: "Allgemein" },
+    tabs: { persons: "Personen", rights: "Rechte", devices: "Geräte", rooms: "Räume", general: "Allgemein" },
     personsIntro: "Personen tragen Rechte und PIN. Eine Person kann an eine HA-Person gebunden sein und mehrere HA-Benutzer haben.",
     newPerson: "Person anlegen",
     noPersons: "Noch keine Personen.",
@@ -152,41 +146,9 @@ const T = {
     since: "seit {time}",
     roomNew: "wird beim Speichern angelegt",
     roomOff: "kein Raum",
-    logIntro: "Wechsel, PINs und Änderungen, die neuesten zuerst.",
-    filterKind: "Art",
-    filterPerson: "Person",
-    all: "Alle",
-    kinds: {
-      switch: "Wechsel", return: "Rücksprung", pin_wrong: "Falsche PIN", locked: "Gesperrt", unlock: "Freigeschaltet",
-      pin_set: "PIN", rights: "Rechte", persons: "Personen", device: "Gerät", room: "Raum",
-    },
-    logMore: "Mehr laden",
-    logEmpty: "Keine Einträge.",
-    logFilteredEmpty: "Keine passenden Einträge in den geladenen Einträgen.",
-    logText: {
-      switch: "{device}: {from} → {to}",
-      return: "{device}: zurück zu {to}",
-      pin_wrong: "Falsche PIN für {person}",
-      locked: "{person} gesperrt bis {until}",
-      unlock: "{person} freigeschaltet, {mode}",
-      pin_own: "{person} hat die eigene PIN geändert",
-      pin_admin: "PIN für {person} gesetzt",
-      pin_removed: "PIN von {person} entfernt",
-      rights: "Rechte geändert",
-      picture: "Bild von {person} geändert",
-      persons: "Personen geändert",
-      persons_removed: "Personen geändert, entfernt: {names}",
-      device_created: "{device} neu angemeldet",
-      device_changed: "Einstellungen von {device} geändert",
-      device_deleted: "{device} gelöscht",
-      device_cleanup: "{device} aufgeräumt",
-      room: "{area}: {from} → {to}",
-    },
-    logMode: { action: "eine Aktion", minutes: "einige Minuten", switch: "bis zum Wechsel" },
-    byUser: "Benutzer {user}",
-    automation: "Automation",
+    log: "Protokoll",
     removedPerson: "gelöschte Person",
-    removedDevice: "gelöschtes Gerät",
+    logOpen: "Einträge dieser Person",
     generalIntro: "Diese Einstellungen gelten für alle Geräte, die nichts Eigenes eingestellt haben.",
     pinValidHelp: "Wie lange eine Person nach der richtigen PIN freigeschaltet bleibt.",
     overlayHelp: "Das runde Bild der aktiven Person auf Dashboards.",
@@ -211,7 +173,7 @@ const T = {
     choosePerson: "Switch person",
     loadError: "The settings could not be loaded.",
     retry: "Try again",
-    tabs: { persons: "Persons", rights: "Rights", devices: "Devices", rooms: "Rooms", log: "Log", general: "General" },
+    tabs: { persons: "Persons", rights: "Rights", devices: "Devices", rooms: "Rooms", general: "General" },
     personsIntro: "Persons carry rights and a PIN. A person can be linked to an HA person and have several HA users.",
     newPerson: "Add person",
     noPersons: "No persons yet.",
@@ -331,41 +293,9 @@ const T = {
     since: "since {time}",
     roomNew: "created when you save",
     roomOff: "not a room",
-    logIntro: "Switches, PINs and changes, newest first.",
-    filterKind: "Kind",
-    filterPerson: "Person",
-    all: "All",
-    kinds: {
-      switch: "Switch", return: "Return", pin_wrong: "Wrong PIN", locked: "Locked", unlock: "Unlocked",
-      pin_set: "PIN", rights: "Rights", persons: "Persons", device: "Device", room: "Room",
-    },
-    logMore: "Load more",
-    logEmpty: "No entries.",
-    logFilteredEmpty: "No matching entries among those loaded.",
-    logText: {
-      switch: "{device}: {from} → {to}",
-      return: "{device}: back to {to}",
-      pin_wrong: "Wrong PIN for {person}",
-      locked: "{person} locked until {until}",
-      unlock: "{person} unlocked, {mode}",
-      pin_own: "{person} changed their own PIN",
-      pin_admin: "PIN set for {person}",
-      pin_removed: "PIN of {person} removed",
-      rights: "Rights changed",
-      picture: "Picture of {person} changed",
-      persons: "Persons changed",
-      persons_removed: "Persons changed, removed: {names}",
-      device_created: "{device} signed in for the first time",
-      device_changed: "Settings of {device} changed",
-      device_deleted: "{device} deleted",
-      device_cleanup: "{device} cleaned up",
-      room: "{area}: {from} → {to}",
-    },
-    logMode: { action: "one action", minutes: "a few minutes", switch: "until the next switch" },
-    byUser: "user {user}",
-    automation: "automation",
+    log: "Log",
     removedPerson: "deleted person",
-    removedDevice: "deleted device",
+    logOpen: "Entries of this person",
     generalIntro: "These settings apply to all devices that have nothing of their own.",
     pinValidHelp: "How long a person stays unlocked after the right PIN.",
     overlayHelp: "The round picture of the active person on dashboards.",
@@ -552,22 +482,6 @@ button.row:hover { background: color-mix(in srgb, var(--primary-text-color) 3%, 
 :host([narrow]) .row { flex-wrap: wrap; padding: 12px 14px; }
 :host([narrow]) .row .rside.person { order: 3; width: 100%; padding-left: 56px; }
 :host([narrow]) .row .chev { display: none; }
-.lrow { display: grid; grid-template-columns: 112px 34px minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 18px; font-size: 14px; }
-.lrow + .lrow { border-top: 1px solid var(--w-soft); }
-.lrow .lt { color: var(--w-mut); font-size: 12.5px; font-variant-numeric: tabular-nums; padding-top: 6px; }
-.lrow .lk { width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--w-chip); color: var(--w-mut); }
-.lrow .lk.bad { background: color-mix(in srgb, var(--w-error) 14%, transparent); color: var(--w-error); }
-.lrow .lk.good { background: color-mix(in srgb, var(--w-accent) 14%, transparent); color: var(--w-accent); }
-.lrow .lx { display: flex; flex-direction: column; gap: 1px; padding-top: 5px; line-height: 1.4; }
-.lrow .lx b { font-weight: 500; }
-.lrow .lx small { color: var(--w-mut); font-size: 12px; }
-:host([narrow]) .lrow { grid-template-columns: 34px minmax(0, 1fr); padding: 10px 14px; }
-:host([narrow]) .lrow .lt { grid-column: 2; grid-row: 2; padding-top: 0; }
-:host([narrow]) .lrow .lk { grid-row: 1 / 3; }
-.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-.filters .field { width: 200px; }
-:host([narrow]) .filters .field { flex: 1 1 140px; width: auto; }
-.more { display: flex; justify-content: center; padding: 14px; border-top: 1px solid var(--w-soft); }
 .srow { display: flex; gap: 18px; align-items: center; padding: 18px 20px; }
 .srow + .srow { border-top: 1px solid var(--w-soft); }
 .srow .st { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -647,7 +561,6 @@ class WhoPanel extends HTMLElement {
     this.loadError = null;
     this.saving = false;
     this.toastText = null;
-    this.log = { entries: [], loading: false, end: false, loaded: false, kind: "", person: "" };
     this._bound = false;
   }
 
@@ -734,6 +647,12 @@ class WhoPanel extends HTMLElement {
       <span class="help">${esc(rhythm ? t.rhythmHelp : t.rhythmNoneHelp)}</span></div>`;
   }
 
+  _logField(p) {
+    if (!window.cloudlessHub) return "";
+    const t = this.t;
+    return `<div class="field"><span class="label">${esc(t.log)}</span><div class="inline"><button class="btn" data-act="open-log" data-id="${esc(p.id)}">${esc(t.logOpen)}</button></div></div>`;
+  }
+
   _bind() {
     if (this._bound) return;
     this._bound = true;
@@ -786,8 +705,6 @@ class WhoPanel extends HTMLElement {
       this.devices = devices || [];
       this.loadState = "ready";
       this._openWanted();
-      this.log = { ...this.log, entries: [], loaded: false, end: false };
-      if (this.tab === "log") this._loadLog(true);
     } catch (err) {
       const e = S.whoError(err);
       this.loadError = e;
@@ -805,24 +722,6 @@ class WhoPanel extends HTMLElement {
       settings: { sidebar: false, pin_valid: { mode: "minutes", minutes: 5 }, overlay: "top_right", elevate: false, device_cleanup_days: 180, ...clone(config.settings || {}) },
     };
     this.dirty = false;
-  }
-
-  async _loadLog(reset) {
-    if (this.log.loading) return;
-    if (reset) this.log = { ...this.log, entries: [], end: false };
-    this.log.loading = true;
-    this._render();
-    try {
-      const last = this.log.entries[this.log.entries.length - 1];
-      const page = await this._ws({ type: `${WS}/log`, limit: LOG_PAGE, ...(last && !reset ? { before: last.n } : {}) });
-      this.log.entries = [...this.log.entries, ...(page || [])];
-      this.log.end = (page || []).length < LOG_PAGE;
-      this.log.loaded = true;
-    } catch (err) {
-      this.error = S.errorText(this._hass, err);
-    }
-    this.log.loading = false;
-    this._render();
   }
 
   // ---- lookups -------------------------------------------------------------------------------
@@ -862,14 +761,6 @@ class WhoPanel extends HTMLElement {
 
   _userName(id) {
     return (this.config?.users || []).find((u) => u.id === id)?.name || null;
-  }
-
-  _areaName(id) {
-    return (this.config?.areas || []).find((a) => a.area_id === id)?.name || id;
-  }
-
-  _deviceName(id) {
-    return this.devices.find((d) => d.id === id)?.name || this.t.removedDevice;
   }
 
   _fnName(fn) {
@@ -915,7 +806,6 @@ class WhoPanel extends HTMLElement {
       case "tab":
         this.tab = ds.tab;
         this.error = null;
-        if (this.tab === "log" && !this.log.loaded) this._loadLog(true);
         this._render();
         this.shadowRoot.querySelector(".scroller")?.scrollTo(0, 0);
         break;
@@ -941,6 +831,9 @@ class WhoPanel extends HTMLElement {
         this._loadRhythms();
         break;
       }
+      case "open-log":
+        window.cloudlessHub.open("log", `person=${encodeURIComponent(ds.id)}`, this);
+        break;
       case "open-maestro":
         window.cloudlessHub.open("cloudless-maestro", ds.id ? `rhythm=${encodeURIComponent(ds.id)}` : "", this);
         break;
@@ -1012,9 +905,6 @@ class WhoPanel extends HTMLElement {
           run: () => this._deleteDevice(d.id),
         };
         this._render();
-        break;
-      case "log-more":
-        this._loadLog(false);
         break;
       case "export":
         this._export();
@@ -1118,13 +1008,6 @@ class WhoPanel extends HTMLElement {
         if (!committed) return;
         this.draft.rooms = v ? [...new Set([...this.draft.rooms, el.dataset.id])] : this.draft.rooms.filter((a) => a !== el.dataset.id);
         this._change();
-        this._render();
-        break;
-      // log filter
-      case "log.kind":
-      case "log.person":
-        if (!committed) return;
-        this.log[f.slice(4)] = v;
         this._render();
         break;
       // general
@@ -1504,7 +1387,6 @@ class WhoPanel extends HTMLElement {
       rights: () => this._renderRights(),
       devices: () => this._renderDevices(),
       rooms: () => this._renderRooms(),
-      log: () => this._renderLog(),
       general: () => this._renderGeneral(),
     }[this.tab]();
     return `<div class="wrap"><div class="tabs" role="tablist">${tabs}</div>${banner}${content}</div>`;
@@ -1653,66 +1535,6 @@ class WhoPanel extends HTMLElement {
     return `${this._head(t.tabs.rooms, t.roomsIntro)}<div class="card list">${rows}</div>`;
   }
 
-  // -- log --
-
-  _logText(e) {
-    const t = this.t;
-    const L = t.logText;
-    const person = (id) => this._personLabel(id);
-    const vars = {
-      device: e.device ? this._deviceName(e.device) : "",
-      from: person(e.person_from),
-      to: person(e.person_to),
-      person: person(e.person),
-      area: e.area ? this._areaName(e.area) : "",
-      until: e.until ? S.fmtTime(this._hass, e.until) : "",
-      mode: t.logMode[e.mode] || e.mode || "",
-    };
-    switch (e.kind) {
-      case "pin_set":
-        return fmt(e.detail === "admin" ? L.pin_admin : e.detail === "removed" ? L.pin_removed : L.pin_own, vars);
-      case "persons":
-        if (e.detail === "picture") return fmt(L.picture, vars);
-        return e.removed?.length ? fmt(L.persons_removed, { names: e.removed.map(person).join(", ") }) : L.persons;
-      case "device":
-        return fmt(L[`device_${e.detail}`] || L.device_changed, vars);
-      default:
-        return fmt(L[e.kind] || e.kind, vars);
-    }
-  }
-
-  _renderLog() {
-    const t = this.t;
-    const { kind, person } = this.log;
-    const persons = [...this.draft.persons].sort((a, b) => this._pName(a).localeCompare(this._pName(b)));
-    const filters = `<div class="filters">
-      <label class="field"><span class="label">${esc(t.filterKind)}</span><select class="input" data-f="log.kind">
-        <option value="">${esc(t.all)}</option>${LOG_KINDS.map((k) => `<option value="${k}" ${kind === k ? "selected" : ""}>${esc(t.kinds[k])}</option>`).join("")}</select></label>
-      <label class="field"><span class="label">${esc(t.filterPerson)}</span><select class="input" data-f="log.person">
-        <option value="">${esc(t.all)}</option>${persons.map((p) => `<option value="${esc(p.id)}" ${person === p.id ? "selected" : ""}>${esc(this._pName(p))}</option>`).join("")}</select></label></div>`;
-    const list = this.log.entries.filter(
-      (e) => (!kind || e.kind === kind) && (!person || [e.person, e.person_from, e.person_to].includes(person) || (e.removed || []).includes(person)),
-    );
-    const rows = list
-      .map((e) => {
-        const bad = ["pin_wrong", "locked"].includes(e.kind);
-        const good = ["unlock", "switch", "return"].includes(e.kind);
-        const sub = e.user ? fmt(t.byUser, { user: this._userName(e.user) || e.user }) : ["return"].includes(e.kind) || (e.kind === "room" && !e.user) ? t.automation : "";
-        return `<div class="lrow"><span class="lt">${esc(S.fmtDateTime(this._hass, e.ts))}</span>
-          <span class="lk ${bad ? "bad" : good ? "good" : ""}" title="${esc(t.kinds[e.kind] || e.kind)}">${svg(LOG_ICONS[e.kind] || "info", 16)}</span>
-          <span class="lx"><span>${esc(this._logText(e))}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</span></div>`;
-      })
-      .join("");
-    let content;
-    if (!this.log.loaded && this.log.loading) content = `<div class="empty">${esc(t.loading)}</div>`;
-    else if (!this.log.entries.length) content = `<div class="empty">${esc(t.logEmpty)}</div>`;
-    else {
-      const more = this.log.end ? "" : `<div class="more"><button class="btn" data-act="log-more" ${this.log.loading ? "disabled" : ""}>${esc(this.log.loading ? t.loading : t.logMore)}</button></div>`;
-      content = `<div class="card list">${rows || `<div class="empty" style="border:0">${esc(t.logFilteredEmpty)}</div>`}${more}</div>`;
-    }
-    return `${this._head(t.tabs.log, t.logIntro)}${filters}${content}`;
-  }
-
   // -- general --
 
   _renderGeneral() {
@@ -1808,7 +1630,7 @@ class WhoPanel extends HTMLElement {
         <div class="field"><span class="label">${esc(t.pinMode)}</span><div class="seg" role="group">${modes}</div><span class="help">${esc(t.pinModeHelp[p.pin_mode])}</span></div>
         <label class="toggle"><span class="tt"><span class="ttitle">${esc(t.adminToggle)}</span><span class="help" style="margin:0">${esc(t.adminHelp)}</span></span>
           <span class="switch"><input type="checkbox" data-f="dlg.admin" ${p.admin ? "checked" : ""}><span></span></span></label>
-        ${d.isNew ? "" : this._rhythmField(p)}
+        ${d.isNew ? "" : this._rhythmField(p) + this._logField(p)}
         <div class="sect"><h4>${esc(t.pinTitle)}</h4>${warn}${pinBox}</div>
       </div>
       <div class="dfoot">${d.isNew ? "" : `<button class="btn ghost danger" data-act="delete-person">${svg("trash", 16)}${esc(t.deletePerson)}</button>`}<span class="spacer"></span>

@@ -16,7 +16,7 @@ Eine Home-Assistant-Integration, die weiß, wer am Dashboard steht. Jede Person 
 - **Ein schneller Personenwechsel** an jedem Dashboard: ein kleines Bild oben rechts, eine Karte für Wand-Tablets und ein Wähler, den andere Karten einbetten.
 - **Geräte.** Who erkennt jeden Browser und jede App an der Anmeldung und findet sie nach einer neuen Anmeldung wieder. Pro Gerät stellst du ein: welche Personen wählbar sind, die Standardperson, wie lange eine PIN gilt (eine Aktion, einige Minuten oder bis zum nächsten Wechsel) und ob eine Person mit ihrer PIN mehr darf als der angemeldete HA-Benutzer. Ein Tablet kann eine Hauptperson haben, zu der es nach einer Weile ohne Bedienung zurückkehrt.
 - **Räume.** Schalte einen Bereich als Raum ein und ordne ihm von Hand eine Person zu: über die Karte, eine Auswahl-Entität oder eine Aktion.
-- **Eine Seite für Admins** mit Personen, Rechten, Geräten, Räumen, Protokoll und Export. Kein YAML, Deutsch und Englisch.
+- **Eine Seite für Admins** mit Personen, Rechten, Geräten, Räumen und Export, dazu **ein Protokoll** mit Filtern und CSV-Export, gemeinsam mit anderen Bausteinen. Kein YAML, Deutsch und Englisch.
 
 ## Installation
 

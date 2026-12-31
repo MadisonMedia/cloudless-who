@@ -13,10 +13,13 @@ from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
 import voluptuous as vol
 
 from .const import DENY, DOMAIN, FUNC_MANAGE, PIN
+from .hub import LOG_SCHEMA, log_page
 from .listeners import listeners
+from .log import Names, describer, labels
 from .model import (
     CLIENT_ID,
     DEVICE_ID,
@@ -300,16 +303,25 @@ async def ws_device_delete(hass: HomeAssistant, connection: Connection, msg: dic
     connection.send_result(msg["id"], await who.async_devices())
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): f"{DOMAIN}/log",
-        vol.Optional("limit", default=200): vol.All(int, vol.Range(min=1, max=1000)),
-        vol.Optional("before"): vol.Any(None, int),
-    }
-)
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/log", **LOG_SCHEMA})
 @_handler(admin=True)
-def ws_log(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], who: Who) -> None:
-    connection.send_result(msg["id"], who.log.page(msg["limit"], msg.get("before")))
+async def ws_log(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], who: Who) -> None:
+    """Return log entries for the shared log, newest first."""
+    names = Names(
+        users={user.id: user.name for user in await hass.auth.async_get_users()},
+        persons={pid: who.person_name(pid) or pid for pid in who.persons},
+        devices={did: device["name"] for did, device in who.devices.items()},
+        areas={area.id: area.name for area in ar.async_get(hass).async_list_areas()},
+    )
+    page = log_page(reversed(who.log.entries), describer(msg["language"], names), msg)
+    if "before" not in msg:
+        page["filters"] = {
+            **labels(msg["language"]),
+            "persons": names.persons,
+            "areas": {area: names.areas.get(area, area) for area in who.rooms},
+            "items": names.devices,
+        }
+    connection.send_result(msg["id"], page)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/export"})
