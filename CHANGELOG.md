@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0b2
+
+After updating, restart Home Assistant and reload the browser.
+
+### Added
+
+- **Everyone sets their own PIN,** in the list of persons or from the Who card, and changes it with the current one. The first PIN a person sets is asked when switching to them, unless an admin chose otherwise. Admins still set, reset and remove every PIN on the Who page.
+- **Pictures:** choose one of 284 avatars, some with one or two initials of the person in a font of your choice, or upload your own, in the list of persons, from the Who card or on the Who page. The Home Assistant person gets the same picture, unless it comes from YAML; removing it brings back the former one, and choosing another one in Home Assistant counts in Who, too. Uploads are named `cloudless-who …` in Home Assistant, and Who deletes them once no person shows them. This replaces the field for an address.
+- **`<cloudless-who-switcher shape="square">`** shows the switcher with square pictures, for cards that embed it.
+
 ## 0.1.0b1
 
 First beta. After installing, restart Home Assistant and add **Cloudless Who** under Settings → Devices & services. Who creates a person for every Home Assistant person with a user; HA admins become Who admins. Everything else is set on the Who page at `/cloudless-who`.

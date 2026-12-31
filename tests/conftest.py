@@ -24,7 +24,7 @@ def _enable(enable_custom_integrations: None) -> None:
 @pytest.fixture(autouse=True)
 def _no_frontend(hass: HomeAssistant):
     """The modules and the page are not needed in the tests."""
-    for component in ("frontend", "panel_custom"):
+    for component in ("frontend", "image_upload", "panel_custom"):
         hass.config.components.add(component)
     with (
         patch("custom_components.cloudless_who.async_register_modules", return_value=None),

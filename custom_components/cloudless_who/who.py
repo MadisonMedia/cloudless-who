@@ -13,7 +13,7 @@ from typing import Any
 
 from homeassistant.auth.models import User
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -61,6 +61,7 @@ from .model import (
     new_person_id,
 )
 from .people import PinGuard, async_hash_pin, async_verify_pin, display_name, display_picture, ha_persons
+from .pictures import async_delete_unused, async_set_ha_picture, ha_picture, image_exists, picture_replaced
 from .rights import evaluate, registry
 from .store import WhoStore
 
@@ -83,6 +84,7 @@ class Who:
         # One check of a PIN at a time per person, so parallel guesses cannot get past the lock.
         self._pin_checks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._unsubs: list[Callable[[], None]] = []
+        self._pictures = asyncio.Lock()
         self._revoke: dict[str, Callable[[], None]] = {}
         self._room_names: dict[str, str] = {}
 
@@ -176,7 +178,25 @@ class Who:
         await self.store.async_flush()
         await self.log.async_flush()
 
+    async def async_start_pictures(self) -> None:
+        """Pass on pictures chosen before Who did so, and tidy up."""
+        async with self._pictures:
+            for person in self.persons.values():
+                if picture_replaced(self.hass, person):
+                    # Someone chose another picture in Home Assistant while Who was not running.
+                    person["picture"] = None
+                    del person["ha_picture"]
+            await self._async_sync_pictures(
+                {pid: dict(p) for pid, p in self.persons.items() if p.get("picture") and "ha_picture" not in p}
+            )
+        await async_delete_unused(self.hass, self.persons)
+
     async def async_remove(self) -> None:
+        """Give the HA persons their pictures back and delete everything Who stored."""
+        await self.store.async_load()
+        persons = dict(self.persons)
+        self.persons.clear()
+        await self._async_sync_pictures(persons)
         await self.store.async_remove()
         await self.log.async_remove()
 
@@ -202,8 +222,24 @@ class Who:
             (state.name, state.attributes.get("entity_picture")) if state else None
             for state in (event.data["old_state"], event.data["new_state"])
         )
-        if before != after:
-            self._changed()
+        if before == after:
+            return
+        state = event.data["new_state"]
+        if before and after and state.state != STATE_UNAVAILABLE and not self._pictures.locked():
+            # Someone chose another picture in Home Assistant: the latest choice counts, there and here.
+            for person in self.persons.values():
+                if (
+                    person.get("ha_person") == state.entity_id
+                    and "ha_picture" in person
+                    and after[1] != person.get("picture")
+                ):
+                    old = person["picture"]
+                    person["picture"] = None
+                    del person["ha_picture"]
+                    self.store.save()
+                    if old:
+                        self.hass.async_create_task(async_delete_unused(self.hass, self.persons, old))
+        self._changed()
 
     @callback
     def _area_changed(self, event: Event[ar.EventAreaRegistryUpdatedData]) -> None:
@@ -374,9 +410,9 @@ class Who:
         if changed:
             self.store.save()
 
-    @callback
-    def _cleanup_tick(self, _now: datetime) -> None:
+    async def _cleanup_tick(self, _now: datetime) -> None:
         self._cleanup_devices()
+        await async_delete_unused(self.hass, self.persons)
 
     @callback
     def _cleanup_devices(self) -> None:
@@ -450,21 +486,82 @@ class Who:
         if device is not None and self.unlocks.end(device["id"], token):
             self._changed()
 
+    async def async_check_pin(self, user: User, token: str | None, pin: str) -> None:
+        """Check the PIN of the active person, before it chooses a new one. Unlocks nothing."""
+        pid = self.active_person(user.id, token)
+        if pid is None:
+            raise Unauthorized
+        if not self.persons[pid].get("pin"):
+            raise InvalidData("no_pin")
+        await self._async_verify(self.persons[pid], pin, self.device_for_token(token), user)
+
     async def async_set_own_pin(self, user: User, token: str | None, old: str | None, new: str) -> None:
         pid = self.active_person(user.id, token)
         if pid is None:
             raise Unauthorized
         person = self.persons[pid]
-        if not person.get("pin"):
-            # Anyone can switch to a person without a PIN. Setting the first one here would let them unlock
-            # what the person may do only with the PIN, so that is up to an admin.
-            raise Unauthorized("no_pin")
-        if old is None:
-            raise PinRequired(pid)
-        await self._async_verify(person, old, self.device_for_token(token), user)
+        first = not person.get("pin")
+        if not first:
+            if old is None:
+                raise PinRequired(pid)
+            await self._async_verify(person, old, self.device_for_token(token), user)
         await self._async_store_pin(pid, new)
+        if first and self.persons[pid].get("pin_mode") == PIN_NONE:
+            # A PIN that is never asked for would protect nothing.
+            self.persons[pid]["pin_mode"] = PIN_LOGIN
         self.unlocks.end_person(pid)
         self.log.add(LOG_PIN_SET, person=pid, user=user.id)
+        self.store.save()
+        self._changed()
+
+    async def _async_sync_pictures(self, before: dict[str, dict[str, Any]]) -> None:
+        """Pass pictures on to the HA persons after a change; `before` holds the persons concerned as they were.
+
+        `ha_picture` keeps the picture the HA person had before. Removing the own one brings it back. All former
+        pictures come back first, so a person who takes over an HA person remembers the right one.
+        """
+        for pid, old in before.items():
+            new = self.persons.get(pid)
+            if "ha_picture" not in old:
+                continue
+            if new and new.get("picture") and new.get("ha_person") == old.get("ha_person"):
+                continue
+            if ha_picture(self.hass, old["ha_person"]) == old["picture"]:
+                await async_set_ha_picture(self.hass, old["ha_person"], self._former_picture(old))
+            if new is not None:
+                new.pop("ha_picture", None)
+        for pid in before:
+            new = self.persons.get(pid)
+            if new and new.get("picture") and new.get("ha_person"):
+                shown = ha_picture(self.hass, new["ha_person"])
+                if shown == new["picture"] or await async_set_ha_picture(self.hass, new["ha_person"], new["picture"]):
+                    new.setdefault("ha_picture", shown)
+        for pid, old in before.items():
+            if old.get("picture") and self.persons.get(pid, {}).get("picture") != old["picture"]:
+                await async_delete_unused(self.hass, self.persons, old["picture"])
+        self.store.save()
+
+    def _former_picture(self, person: dict[str, Any]) -> str | None:
+        """What the HA person shows again without the own picture."""
+        former = person.get("ha_picture")
+        return former if image_exists(self.hass, former) else None
+
+    async def async_set_own_picture(self, user: User, token: str | None, picture: str | None) -> None:
+        """Choose the picture of the active person; None brings back the former one of the HA person."""
+        pid = self.active_person(user.id, token)
+        if pid is None:
+            raise Unauthorized
+        if not image_exists(self.hass, picture):
+            raise InvalidData("bad_image")
+        async with self._pictures:
+            if pid not in self.persons:
+                raise InvalidData("unknown_person")
+            if self.persons[pid].get("picture") == picture:
+                return
+            old = dict(self.persons[pid])
+            self.persons[pid]["picture"] = picture
+            await self._async_sync_pictures({pid: old})
+        self.log.add(LOG_PERSONS, person=pid, user=user.id, detail="picture")
         self.store.save()
         self._changed()
 
@@ -653,16 +750,18 @@ class Who:
     # --- administration -----------------------------------------------------------------------
 
     def _admin_person(self, person: dict[str, Any]) -> dict[str, Any]:
-        result = {k: v for k, v in person.items() if k != "pin"}
+        result = {k: v for k, v in person.items() if k not in ("pin", "ha_picture")}
         result["has_pin"] = bool(person.get("pin"))
         result["display_name"] = display_name(self.hass, person)
         result["display_picture"] = display_picture(self.hass, person)
+        if "ha_picture" in person:
+            result["former_picture"] = self._former_picture(person)
         return result
 
     def _revision(self) -> str:
         """Fingerprint of what the page saves, to notice changes made elsewhere in the meantime."""
         content = [
-            {pid: {k: v for k, v in p.items() if k != "pin"} for pid, p in self.persons.items()},
+            {pid: {k: v for k, v in p.items() if k not in ("pin", "ha_picture")} for pid, p in self.persons.items()},
             self.data["rights"],
             sorted(self.rooms),
             self.settings,
@@ -690,6 +789,14 @@ class Who:
 
     async def async_save(self, user: User, payload: dict[str, Any]) -> None:
         """Replace persons, rights, rooms and settings by what the page sends."""
+        async with self._pictures:
+            before = {pid: dict(person) for pid, person in self.persons.items()}
+            self._save(user, payload)
+            await self._async_sync_pictures({**{pid: {} for pid in self.persons}, **before})
+        self._changed()
+
+    @callback
+    def _save(self, user: User, payload: dict[str, Any]) -> None:
         if payload.get("revision") not in (None, self._revision()):
             raise InvalidData("outdated")
         persons = payload["persons"]
@@ -709,6 +816,8 @@ class Who:
         for item in persons:
             prior = self.persons.get(item["id"], {})
             new_persons[item["id"]] = {**item, "pin": prior.get("pin")}
+            if "ha_picture" in prior:
+                new_persons[item["id"]]["ha_picture"] = prior["ha_picture"]
         removed = set(self.persons) - set(new_persons)
         persons_changed = new_persons != self.persons
         self.data["persons"] = new_persons
@@ -741,7 +850,6 @@ class Who:
             async_dispatcher_send(self.hass, SIGNAL_ROOMS)
         if sidebar_changed:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR)
-        self._changed()
 
     def _repair_references(self) -> None:
         """Remove references to persons that no longer exist."""
@@ -851,6 +959,7 @@ class Who:
             "id": pid,
             "name": display_name(self.hass, person),
             "picture": display_picture(self.hass, person),
+            "own_picture": bool(person.get("picture")),
             "has_pin": bool(person.get("pin")),
             "pin_on_switch": self._pin_on_switch(pid),
             "locked_until": until.isoformat() if until else None,

@@ -61,6 +61,12 @@ function setup() {
     },
     switch: (personId) => switchTo(personId),
     unlock: () => unlock(),
+    /** Set or change the PIN of the active person. */
+    setPin: () => setPin(),
+    /** Choose or upload the picture of the active person. */
+    setPicture: () => setPicture(),
+    /** Open a small menu with PIN and picture of the active person next to `anchor`. */
+    own: (anchor) => own(anchor),
     lock: () => call({ type: `${WS}/lock` }).then(() => true, () => false),
     check: (functions) => call({ type: `${WS}/check`, functions: [...functions] }),
     openSettings: () => sharedReady.then((s) => s.navigate(s.PANEL_PATH)),
@@ -238,6 +244,76 @@ function setup() {
     return askPin(active, S.tr(hass).pinUnlock, (pin) => call({ type: `${WS}/unlock`, pin }), snap.locked_until || active.locked_until);
   }
 
+  async function setPin() {
+    await sharedReady;
+    await ready;
+    const hass = S.getHass();
+    const t = S.tr(hass);
+    const active = state.snap?.active;
+    if (!active) {
+      S.toast(t.errors.unauthorized, true);
+      return false;
+    }
+    const pad = (subtitle, submit, lockedUntil) => S.pinPad({ hass, person: active, subtitle, submit, lockedUntil });
+    let old = null;
+    if (active.has_pin) {
+      old = await pad(t.pinOld, (pin) => call({ type: `${WS}/check_pin`, pin }).then(() => pin), active.locked_until);
+      if (!old) return false;
+    }
+    const next = await pad(t.pinNew, async (pin) => pin);
+    if (!next) return false;
+    const done = await pad(t.pinRepeat, async (pin) => {
+      if (pin !== next) throw { code: `${WS}_pin_mismatch` };
+      // Someone may have switched the person at this device in the meantime.
+      if (state.snap?.active?.id !== active.id) throw { code: `${WS}_unauthorized` };
+      await call({ type: `${WS}/set_pin`, new: next, ...(old ? { old } : {}) });
+    });
+    if (!done) return false;
+    S.toast(t.pinDone);
+    return true;
+  }
+
+  async function setPicture() {
+    await sharedReady;
+    await ready;
+    const hass = S.getHass();
+    const active = state.snap?.active;
+    if (!active) {
+      S.toast(S.tr(hass).errors.unauthorized, true);
+      return false;
+    }
+    return S.pickPicture({
+      hass,
+      name: active.name,
+      current: active.picture,
+      removable: active.own_picture,
+      submit: (picture) => {
+        // Someone may have switched the person at this device in the meantime.
+        if (state.snap?.active?.id !== active.id) throw { code: `${WS}_unauthorized` };
+        return call({ type: `${WS}/set_picture`, picture });
+      },
+    });
+  }
+
+  /** What the active person may change about themselves. */
+  function ownActions(active) {
+    const t = S.tr(S.getHass());
+    return [
+      { key: "setpin", icon: "key", label: active.has_pin ? t.pinChange : t.pinSet },
+      { key: "picture", icon: "image", label: t.picChange },
+    ];
+  }
+
+  async function own(anchor) {
+    await sharedReady;
+    const active = state.snap?.active;
+    if (!active) return false;
+    const picked = await S.pickPerson({ hass: S.getHass(), persons: [], anchor, title: active.name, actions: ownActions(active) });
+    if (picked?.action === "setpin") return setPin();
+    if (picked?.action === "picture") return setPicture();
+    return false;
+  }
+
   async function choose(anchor) {
     await sharedReady;
     const hass = S.getHass();
@@ -249,6 +325,7 @@ function setup() {
     if (active?.has_pin) {
       actions.push(active.unlocked ? { key: "lock", icon: "lock", label: t.lock } : { key: "unlock", icon: "unlock", label: t.unlock });
     }
+    if (active) actions.push(...ownActions(active));
     if (snap.is_admin && snap.can_manage !== "deny") actions.push({ key: "settings", icon: "gear", label: t.settings });
     const picked = await S.pickPerson({
       hass,
@@ -261,6 +338,8 @@ function setup() {
     if (!picked) return false;
     if (picked.action === "unlock") return unlock();
     if (picked.action === "lock") return api.lock();
+    if (picked.action === "setpin") return setPin();
+    if (picked.action === "picture") return setPicture();
     if (picked.action === "settings") {
       api.openSettings();
       return true;
