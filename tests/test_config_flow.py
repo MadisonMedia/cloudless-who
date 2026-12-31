@@ -1,4 +1,4 @@
-"""Config flow: one Who per installation, with the sidebar as option."""
+"""Config flow: one Who per installation."""
 
 from __future__ import annotations
 
@@ -28,17 +28,6 @@ async def test_create_setup_unload(hass: HomeAssistant, setup_who) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is config_entries.ConfigEntryState.NOT_LOADED
     assert DOMAIN not in hass.data
-
-
-async def test_options_switch_sidebar(hass: HomeAssistant, setup_who) -> None:
-    who = await setup_who()
-    entry = who.entry
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
-    assert result["description_placeholders"] == {"url": "/cloudless-who"}
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"sidebar": True})
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert who.settings["sidebar"] is True
 
 
 async def test_first_start_creates_persons(hass: HomeAssistant, setup_who, hass_admin_user) -> None:

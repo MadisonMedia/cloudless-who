@@ -376,7 +376,7 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--card-backgroun
     if (q.get("who") === "off") return true;
     const path = window.location.pathname;
     if (path === "/config" || path.startsWith("/config/")) return true;
-    if (path === S.PANEL_PATH || path.startsWith(`${S.PANEL_PATH}/`)) return true;
+    if (path === S.PANEL_PATH || path.startsWith(`${S.PANEL_PATH}/`) || path === "/cloudless" || path.startsWith("/cloudless/")) return true;
     // Only on dashboards, when HA tells us which panel this is.
     const panels = S.getHass()?.panels;
     const seg = path.split("/")[1] || "";

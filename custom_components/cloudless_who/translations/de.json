@@ -8,18 +8,7 @@
         "title": "Cloudless Who einrichten",
         "description": "Who legt für jede Home-Assistant-Person mit Benutzer eine Person an. HA-Admins werden Who-Admins. Alles Weitere stellst du auf der Who-Seite unter [{url}]({url}) ein. Du erreichst sie auch hier über Konfigurieren und über das Zahnrad in der Karte.",
         "data": {
-          "sidebar": "Who in der Seitenleiste zeigen"
-        }
-      }
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Cloudless Who",
-        "description": "Die Who-Seite liegt unter [{url}]({url}). Du erreichst sie auch über das Zahnrad in der Who-Karte.",
-        "data": {
-          "sidebar": "Who in der Seitenleiste zeigen"
+          "sidebar": "Cloudless in der Seitenleiste zeigen"
         }
       }
     }

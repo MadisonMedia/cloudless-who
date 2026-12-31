@@ -54,6 +54,7 @@ const T = {
     picture: "Bild",
     pictureHelp: "Ein hier gewähltes Bild bekommt auch die HA-Person. Entfernst du es, kommt ihr voriges Bild zurück.",
     haUsers: "HA-Benutzer",
+    rhythm: "Rhythmus in Maestro", rhythmNone: "In Maestro zuordnen", rhythmHelp: "Räume dieser Person folgen diesem Rhythmus.", rhythmNoneHelp: "Zu dieser Person gehört noch kein Rhythmus.",
     haUsersHelp: "Wer sich mit einem dieser Benutzer anmeldet, ist zuerst diese Person. Ein Benutzer gehört zu höchstens einer Person.",
     userOf: "gehört zu {name}",
     adminUser: "HA-Admin",
@@ -187,8 +188,6 @@ const T = {
     removedPerson: "gelöschte Person",
     removedDevice: "gelöschtes Gerät",
     generalIntro: "Diese Einstellungen gelten für alle Geräte, die nichts Eigenes eingestellt haben.",
-    sidebar: "In der Seitenleiste zeigen",
-    sidebarHelp: "Die Seite ist auch ohne Eintrag erreichbar: über Konfigurieren in Geräte & Dienste und über das Zahnrad der Who-Karte.",
     pinValidHelp: "Wie lange eine Person nach der richtigen PIN freigeschaltet bleibt.",
     overlayHelp: "Das runde Bild der aktiven Person auf Dashboards.",
     cleanup: "Geräte aufräumen",
@@ -234,6 +233,7 @@ const T = {
     picture: "Picture",
     pictureHelp: "The HA person gets a picture chosen here, too. Removing it brings back their former one.",
     haUsers: "HA users",
+    rhythm: "Rhythm in Maestro", rhythmNone: "Assign in Maestro", rhythmHelp: "Rooms of this person follow this rhythm.", rhythmNoneHelp: "No rhythm belongs to this person yet.",
     haUsersHelp: "Whoever signs in with one of these users is this person at first. A user belongs to one person at most.",
     userOf: "belongs to {name}",
     adminUser: "HA admin",
@@ -367,8 +367,6 @@ const T = {
     removedPerson: "deleted person",
     removedDevice: "deleted device",
     generalIntro: "These settings apply to all devices that have nothing of their own.",
-    sidebar: "Show in the sidebar",
-    sidebarHelp: "The page is reachable without the entry too: via Configure in Devices & services and via the gear of the Who card.",
     pinValidHelp: "How long a person stays unlocked after the right PIN.",
     overlayHelp: "The round picture of the active person on dashboards.",
     cleanup: "Clean up devices",
@@ -687,6 +685,9 @@ class WhoPanel extends HTMLElement {
 
   set panel(value) {
     this._panel = value;
+    // The header that all Cloudless pages share.
+    const hub = value?.config?.cloudless?.hub;
+    if (hub && !customElements.get("cloudless-bar")) import(hub).then(() => this._hass && this._render(), () => {});
   }
 
   get t() {
@@ -694,9 +695,43 @@ class WhoPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    const q = new URLSearchParams(window.location.search);
+    this.openAt(new URLSearchParams(window.location.search));
+  }
+
+  /** Show what the address asks for: `tab`, and `person` for the dialog of a person. */
+  openAt(q) {
     if (TABS.includes(q.get("tab"))) this.tab = q.get("tab");
+    this._wanted = q.get("person");
+    this._openWanted();
     if (this._hass) this._render();
+  }
+
+  _openWanted() {
+    if (!this._wanted || !this.draft) return;
+    const id = this._wanted;
+    this._wanted = null;
+    if (!this.draft.persons.some((p) => p.id === id)) return;
+    this.tab = "persons";
+    this._act("edit-person", { id });
+  }
+
+  /** The rhythm of a person in Maestro, if Maestro is there. */
+  async _loadRhythms() {
+    if (!this._hass.panels?.["cloudless-maestro"]) return;
+    try {
+      this.rhythms = await this._hass.callWS({ type: "cloudless_maestro/rhythms" });
+    } catch (_err) {
+      this.rhythms = null;
+    }
+    if (this.dlg?.type === "person") this._render();
+  }
+
+  _rhythmField(p) {
+    if (!this.rhythms || !window.cloudlessHub) return "";
+    const t = this.t;
+    const rhythm = this.rhythms.find((r) => r.person === p.id);
+    return `<div class="field"><span class="label">${esc(t.rhythm)}</span><div class="inline"><button class="btn" data-act="open-maestro" data-id="${esc(rhythm?.id || "")}">${esc(rhythm ? rhythm.name : t.rhythmNone)}</button></div>
+      <span class="help">${esc(rhythm ? t.rhythmHelp : t.rhythmNoneHelp)}</span></div>`;
   }
 
   _bind() {
@@ -750,6 +785,7 @@ class WhoPanel extends HTMLElement {
       this._setConfig(config);
       this.devices = devices || [];
       this.loadState = "ready";
+      this._openWanted();
       this.log = { ...this.log, entries: [], loaded: false, end: false };
       if (this.tab === "log") this._loadLog(true);
     } catch (err) {
@@ -902,8 +938,12 @@ class WhoPanel extends HTMLElement {
         const p = this.draft.persons.find((x) => x.id === ds.id);
         if (p) this.dlg = { type: "person", data: clone(p), isNew: false, newPin: "", pinMsg: null };
         this._render();
+        this._loadRhythms();
         break;
       }
+      case "open-maestro":
+        window.cloudlessHub.open("cloudless-maestro", ds.id ? `rhythm=${encodeURIComponent(ds.id)}` : "", this);
+        break;
       case "dlg-pinmode":
         d.data.pin_mode = ds.v;
         this._render();
@@ -1088,7 +1128,6 @@ class WhoPanel extends HTMLElement {
         this._render();
         break;
       // general
-      case "set.sidebar":
       case "set.elevate":
         if (!committed) return;
         s[f.slice(4)] = !!v;
@@ -1372,6 +1411,8 @@ class WhoPanel extends HTMLElement {
       btn.hass = this._hass;
       btn.narrow = this._narrow;
     }
+    const bar = this.shadowRoot?.querySelector("cloudless-bar");
+    if (bar) bar.hass = this._hass;
   }
 
   // ---- rendering -----------------------------------------------------------------------------
@@ -1417,7 +1458,7 @@ class WhoPanel extends HTMLElement {
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
       <div class="root">
-        <div class="toolbar">${menu}<div class="title">${esc(t.title)}</div>${switcher}</div>
+        <div class="toolbar">${menu}${customElements.get("cloudless-bar") ? `<cloudless-bar current="cloudless-who"></cloudless-bar>` : `<div class="title">${esc(t.title)}</div>`}${switcher}</div>
         <div class="scroller">${body}</div>
       </div>
       ${this.dlg ? this._renderDialog() : ""}
@@ -1687,7 +1728,6 @@ class WhoPanel extends HTMLElement {
     const cleanup = `<span class="shelp">${esc(t.afterDays)}</span><input class="input num" type="number" min="7" max="3650" step="1" inputmode="numeric" data-f="set.cleanup" value="${esc(s.device_cleanup_days)}" aria-label="${esc(t.cleanup)}"><span class="shelp">${esc(t.days)}</span>`;
     return `${this._head(t.tabs.general, t.generalIntro)}
       <div class="card">
-        ${row(t.sidebar, t.sidebarHelp, sw("set.sidebar", s.sidebar, t.sidebar), "sw")}
         ${row(t.pinValid, t.pinValidHelp, valid)}
         ${row(t.overlay, t.overlayHelp, overlay)}
         ${row(t.elevate, t.elevateHelp, sw("set.elevate", s.elevate, t.elevate), "sw")}
@@ -1768,6 +1808,7 @@ class WhoPanel extends HTMLElement {
         <div class="field"><span class="label">${esc(t.pinMode)}</span><div class="seg" role="group">${modes}</div><span class="help">${esc(t.pinModeHelp[p.pin_mode])}</span></div>
         <label class="toggle"><span class="tt"><span class="ttitle">${esc(t.adminToggle)}</span><span class="help" style="margin:0">${esc(t.adminHelp)}</span></span>
           <span class="switch"><input type="checkbox" data-f="dlg.admin" ${p.admin ? "checked" : ""}><span></span></span></label>
+        ${d.isNew ? "" : this._rhythmField(p)}
         <div class="sect"><h4>${esc(t.pinTitle)}</h4>${warn}${pinBox}</div>
       </div>
       <div class="dfoot">${d.isNew ? "" : `<button class="btn ghost danger" data-act="delete-person">${svg("trash", 16)}${esc(t.deletePerson)}</button>`}<span class="spacer"></span>

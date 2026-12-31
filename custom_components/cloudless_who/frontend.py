@@ -5,11 +5,12 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from homeassistant.components import frontend, panel_custom
+from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, PANEL_COMPONENT, PANEL_URL, URL_STATIC
+from .hub import get_hub
 
 FILES = Path(__file__).parent / "frontend"
 # Loaded on every page: the overlay with window.cloudlessWho, and the card with the switcher.
@@ -40,22 +41,21 @@ async def async_register_modules(hass: HomeAssistant) -> None:
         frontend.add_extra_js_url(hass, f"{URL_STATIC}/{name}?v={version}")
 
 
-@callback
-def async_unregister_panel(hass: HomeAssistant) -> None:
-    frontend.async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
-
-
 async def async_register_panel(hass: HomeAssistant, sidebar: bool) -> None:
-    """Register the page for admins, in the sidebar only if wanted."""
+    """Register the page for admins, on the shared Cloudless page too. `sidebar` counts only the first time."""
     version = await _async_static(hass)
-    if PANEL_URL in hass.data.get(frontend.DATA_PANELS, {}):
-        frontend.async_remove_panel(hass, PANEL_URL)
-    await panel_custom.async_register_panel(
-        hass,
-        frontend_url_path=PANEL_URL,
-        webcomponent_name=PANEL_COMPONENT,
-        sidebar_title="Who" if sidebar else None,
-        sidebar_icon="mdi:account-switch" if sidebar else None,
+    await get_hub(hass).async_join(
+        domain=DOMAIN,
+        name="Who",
+        icon="mdi:account-switch",
+        order=10,
+        url_path=PANEL_URL,
+        component=PANEL_COMPONENT,
         module_url=f"{URL_STATIC}/{PANEL_FILE}?v={version}",
-        require_admin=True,
+        sidebar=sidebar,
     )
+
+
+async def async_unregister_panel(hass: HomeAssistant) -> None:
+    """Take the page away for good."""
+    await get_hub(hass).async_leave(DOMAIN, PANEL_URL)

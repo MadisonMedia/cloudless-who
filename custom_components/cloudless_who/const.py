@@ -72,6 +72,7 @@ FUNC_ROOM: Final = f"{DOMAIN}.room"
 FUNC_MANAGE: Final = f"{DOMAIN}.manage"
 
 DEFAULT_SETTINGS: Final = {
+    # Read once, when Who joins the shared Cloudless page, which has the switch now.
     "sidebar": False,
     "pin_valid": {"mode": VALID_MINUTES, "minutes": 5},
     "overlay": OVERLAY_TOP_RIGHT,
