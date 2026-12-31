@@ -35,6 +35,7 @@ def _no_frontend(hass: HomeAssistant):
     with (
         patch("custom_components.cloudless_who.async_register_modules", return_value=None),
         patch("custom_components.cloudless_who.async_register_panel", return_value=None),
+        patch("custom_components.cloudless_who.async_unregister_panel", return_value=None),
     ):
         yield
 
