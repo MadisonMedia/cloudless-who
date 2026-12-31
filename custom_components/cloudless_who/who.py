@@ -65,7 +65,6 @@ from .pictures import async_delete_unused, async_set_ha_picture, ha_picture, ima
 from .rights import evaluate, registry
 from .store import WhoStore
 
-SIGNAL_SIDEBAR = f"{DOMAIN}_sidebar"
 CLIENT_IDS_KEPT = 5
 
 
@@ -833,7 +832,6 @@ class Who:
         rooms_changed = set(rooms) != set(self.rooms)
         self.data["rooms"] = rooms
 
-        sidebar_changed = payload["settings"]["sidebar"] != self.settings.get("sidebar")
         self.data["settings"] = dict(payload["settings"])
 
         for pid in removed:
@@ -848,8 +846,6 @@ class Who:
         if rooms_changed:
             self._room_names = self._names_of_rooms()
             async_dispatcher_send(self.hass, SIGNAL_ROOMS)
-        if sidebar_changed:
-            async_dispatcher_send(self.hass, SIGNAL_SIDEBAR)
 
     def _repair_references(self) -> None:
         """Remove references to persons that no longer exist."""

@@ -8,18 +8,7 @@
         "title": "Set up Cloudless Who",
         "description": "Who creates a person for every Home Assistant person with a user. HA admins become Who admins. Everything else is set on the Who page at [{url}]({url}); you also reach it through Configure here and through the gear in the card.",
         "data": {
-          "sidebar": "Show Who in the sidebar"
-        }
-      }
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Cloudless Who",
-        "description": "The Who page is at [{url}]({url}). You also reach it through the gear in the Who card.",
-        "data": {
-          "sidebar": "Show Who in the sidebar"
+          "sidebar": "Show Cloudless in the sidebar"
         }
       }
     }

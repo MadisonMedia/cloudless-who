@@ -41,7 +41,7 @@ Benötigt Home Assistant 2026.2 oder neuer.
 [![Öffne dein Home Assistant und richte Who ein.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=cloudless_who)
 
 1. **Integration hinzufügen:** **Einstellungen → Geräte & Dienste → Integration hinzufügen → Cloudless Who**. Who legt für jede HA-Person mit Benutzer eine Person an. HA-Admins werden Who-Admins.
-2. **Who-Seite öffnen** unter `/cloudless-who`: über **Konfigurieren** bei der Integration, über das Zahnrad in der Who-Karte oder über die Seitenleiste, wenn du sie einschaltest.
+2. **Who-Seite öffnen** unter `/cloudless-who`: über **Cloudless** in den Einstellungen von Home Assistant, über das Zahnrad der Integration unter Geräte & Dienste oder über das Zahnrad in der Who-Karte. Mit den Reglern im Kopf der Seite schaltest du den Eintrag in den Einstellungen aus und einen in der Seitenleiste ein.
 3. **Personen und PINs:** Personen ohne HA-Person anlegen, weitere HA-Benutzer verknüpfen, festlegen, wann eine Person ihre PIN braucht, und die PIN setzen, zurücksetzen oder entfernen. Jede Person kann ihre PIN auch selbst setzen und ändern, in der Personenliste oder auf der Karte. Die erste selbst gesetzte PIN gilt beim Wechsel zu ihr, solange ein Admin nichts anderes gewählt hat.
 4. **Rechte:** Die Tabelle zeigt jede Person und jede angemeldete Funktion. Jede Zelle ist erlaubt, mit PIN oder gesperrt. Zellen, die vom Standard der Funktion abweichen, sind hervorgehoben. Who-Admins dürfen alles.
 5. **Geräte** erscheinen, sobald sie ein Dashboard geöffnet haben. Gib ihnen einen Namen und richte sie ein.
