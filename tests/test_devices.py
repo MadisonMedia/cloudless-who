@@ -121,7 +121,7 @@ async def test_switch_with_pin_on_login(hass: HomeAssistant, setup_who, hass_ws_
     await hass.async_block_till_done()
     assert events[0].data["to"] == regina
     assert events[0].data["reason"] == "manual"
-    kinds = [e["kind"] for e in who.log.entries]
+    kinds = [e["kind"] for e in who.log.newest_first()]
     assert "pin_wrong" in kinds
     assert "switch" in kinds
 
@@ -227,7 +227,7 @@ async def test_return_to_main_person(hass: HomeAssistant, setup_who, hass_ws_cli
     await hass.async_block_till_done()
     assert device["active"] == matt
     assert events[-1].data["reason"] == "return"
-    assert who.log.entries[-1]["kind"] == "return"
+    assert next(who.log.newest_first())["kind"] == "return"
 
 
 async def test_return_also_on_hello(hass: HomeAssistant, setup_who, hass_ws_client) -> None:
@@ -303,7 +303,7 @@ async def test_parallel_guesses_do_not_pass_the_lock(hass: HomeAssistant, setup_
     guesses = [who.async_switch(user, device["tokens"][0], regina, f"{n:04}") for n in range(20)]
     results = await asyncio.gather(*guesses, return_exceptions=True)
     assert [type(r) for r in results] == [WrongPin] * 4 + [Locked] * 16
-    assert [e["kind"] for e in who.log.entries].count("pin_wrong") == 5
+    assert [e["kind"] for e in who.log.newest_first()].count("pin_wrong") == 5
 
 
 async def test_expired_unlock_is_reported(hass: HomeAssistant, setup_who, hass_ws_client, freezer) -> None:

@@ -1,4 +1,4 @@
-"""The log: switches, wrong PINs and changes, in a storage file of its own."""
+"""The log: switches, wrong PINs and changes, kept for good."""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import LOG_KEY, LOG_SIZE, SAVE_DELAY, STORAGE_VERSION
+from .const import LOG_FOLDER, OLD_LOG_KEY, STORAGE_VERSION
+from .log_file import LogFile
 
 TEXTS: dict[str, dict[str, Any]] = {
     "de": {
@@ -168,32 +169,21 @@ def describer(language: str, names: Names) -> Callable[[dict[str, Any]], dict[st
     return describe
 
 
-class WhoLog:
-    """Keeps the last entries, newest last."""
+class WhoLog(LogFile):
+    """The log of Who, which takes over the entries of earlier versions."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, LOG_KEY)
-        self.entries: list[dict[str, Any]] = []
-        self._seq = 0
+        super().__init__(hass, LOG_FOLDER)
+        self._old: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, OLD_LOG_KEY)
 
     async def async_load(self) -> None:
-        stored = await self._store.async_load() or {}
-        self.entries = list(stored.get("entries", []))[-LOG_SIZE:]
-        self._seq = max((e.get("n", 0) for e in self.entries), default=0)
-
-    @callback
-    def add(self, kind: str, **data: Any) -> dict[str, Any]:
-        self._seq += 1
-        entry = {"n": self._seq, "ts": dt_util.utcnow().isoformat(), "kind": kind}
-        entry.update({k: v for k, v in data.items() if v is not None})
-        self.entries.append(entry)
-        if len(self.entries) > LOG_SIZE:
-            del self.entries[: len(self.entries) - LOG_SIZE]
-        self._store.async_delay_save(lambda: {"entries": self.entries}, SAVE_DELAY)
-        return entry
-
-    async def async_flush(self) -> None:
-        await self._store.async_save({"entries": self.entries})
+        await super().async_load()
+        # The old file stays, so the way back to an earlier version stays open.
+        old = (await self._old.async_load() or {}).get("entries", [])
+        if entries := [entry for entry in old if entry.get("n", 0) > self._seq]:
+            await self.hass.async_add_executor_job(self._append, entries)
+            self._seq = entries[-1]["n"]
 
     async def async_remove(self) -> None:
-        await self._store.async_remove()
+        await super().async_remove()
+        await self._old.async_remove()

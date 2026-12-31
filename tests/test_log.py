@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import HomeAssistant
 
-from custom_components.cloudless_who.log import TEXTS, Names, describer
+from custom_components.cloudless_who.const import OLD_LOG_KEY
+from custom_components.cloudless_who.log import TEXTS, Names, WhoLog, describer
 
 from .conftest import pid_of
 from .test_devices import CLIENT, _cmd
@@ -56,3 +59,23 @@ def test_every_kind_has_words() -> None:
             assert "{" not in shown["text"]
             assert shown["icon"]
             assert kind in TEXTS[language[:2]] or kind == "device"
+
+
+async def test_takes_over_the_entries_of_earlier_versions(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
+    old = [{"n": n, "ts": f"202{n}-05-01T10:00:00+00:00", "kind": "rights"} for n in (5, 6)]
+    hass_storage[OLD_LOG_KEY] = {"version": 1, "key": OLD_LOG_KEY, "data": {"entries": old}}
+    log = WhoLog(hass)
+    await log.async_load()
+    log.add("persons")
+    await hass.async_block_till_done()
+    # Only once, and the old file stays for the way back.
+    again = WhoLog(hass)
+    await again.async_load()
+    entries = list(again.newest_first())
+    assert [e["n"] for e in entries] == [7, 6, 5]
+    assert entries[1:] == old[::-1]
+    assert OLD_LOG_KEY in hass_storage
+
+    await again.async_remove()
+    assert list(again.newest_first()) == []
+    assert OLD_LOG_KEY not in hass_storage
