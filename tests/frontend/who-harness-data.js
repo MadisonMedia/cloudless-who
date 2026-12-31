@@ -79,34 +79,9 @@ function initialData() {
   };
 }
 
-function initialLog() {
-  const k = IDS.kitchen;
-  const b = IDS.bath;
-  const old = [];
-  // Many older switches, so "load more" has something to do.
-  for (let i = 0; i < 230; i += 1) {
-    const toMatt = i % 2 === 0;
-    old.push({ ts: ago((3 + i * 0.6) * 60 * MIN), kind: "switch", device: i % 3 ? k : b, user: i % 3 ? "u_kueche" : "u_bad", person_from: toMatt ? IDS.regina : IDS.matt, person_to: toMatt ? IDS.matt : IDS.regina });
-  }
-  old.reverse();
-  const recent = [
-    { ts: ago(26 * 60 * MIN), kind: "device", device: b, user: "u_bad", detail: "created" },
-    { ts: ago(25 * 60 * MIN), kind: "rights", user: "u_matt" },
-    { ts: ago(24 * 60 * MIN), kind: "pin_set", person: IDS.regina, user: "u_matt", detail: "admin" },
-    { ts: ago(5 * 60 * MIN), kind: "room", area: "kueche", user: "u_regina", person_from: IDS.matt, person_to: IDS.regina },
-    { ts: ago(2 * 60 * MIN), kind: "return", device: k, person_from: IDS.regina, person_to: IDS.matt },
-    { ts: ago(55 * MIN), kind: "switch", device: k, user: "u_kueche", person_from: IDS.matt, person_to: IDS.regina },
-    { ts: ago(40 * MIN), kind: "pin_wrong", device: k, user: "u_kueche", person: IDS.regina },
-    { ts: ago(39 * MIN), kind: "unlock", device: k, user: "u_kueche", person: IDS.regina, mode: "minutes" },
-    { ts: ago(12 * MIN), kind: "device", device: b, user: "u_matt", detail: "changed" },
-  ];
-  return [...old, ...recent].map((e, i) => ({ n: i + 1, ...e }));
-}
-
 export class FakeWho {
   constructor({ user, device = IDS.kitchen, scene = "" } = {}) {
     this.data = initialData();
-    this.log = initialLog();
     this.user = user;
     this.myDevice = device;
     this.notLoaded = false;
@@ -135,13 +110,6 @@ export class FakeWho {
   invalid(detail) {
     // The contract says the message carries the detail, e.g. "duplicate_person".
     return { code: "cloudless_who_invalid", message: detail };
-  }
-
-  addLog(kind, extra) {
-    const n = (this.log[this.log.length - 1]?.n || 0) + 1;
-    const entry = { n, ts: new Date().toISOString(), kind };
-    for (const [key, value] of Object.entries(extra)) if (value !== null && value !== undefined) entry[key] = value;
-    this.log.push(entry);
   }
 
   get device() {
@@ -245,12 +213,10 @@ export class FakeWho {
     }
     const count = (this.failures[pid] || 0) + 1;
     this.failures[pid] = count;
-    this.addLog("pin_wrong", { person: pid, device: this.myDevice, user: this.user.id });
     if (count >= 5) {
       const seconds = Math.min(30 * 2 ** (count - 5), 3600);
       this.lockUntil[pid] = Date.now() + seconds * 1000;
       const iso = new Date(this.lockUntil[pid]).toISOString();
-      this.addLog("locked", { person: pid, device: this.myDevice, user: this.user.id, until: iso });
       this.changed();
       throw this.err("locked", { until: iso });
     }
@@ -262,7 +228,6 @@ export class FakeWho {
     const pv = (dev && dev.pin_valid) || this.data.settings.pin_valid;
     const until = pv.mode === "action" ? Date.now() + 2 * MIN : pv.mode === "minutes" ? Date.now() + (pv.minutes || 5) * MIN : null;
     this.unlockState = { pid, mode: pv.mode, until };
-    this.addLog("unlock", { person: pid, device: this.myDevice, user: this.user.id, mode: pv.mode });
     return this.unlockState;
   }
 
@@ -371,7 +336,6 @@ export class FakeWho {
       verified = true;
     } else if (hasPin && person.pin_mode === "login" && dev.active !== pid) throw this.err("pin_required", { person: pid });
     if (dev.active !== pid) {
-      this.addLog("switch", { device: dev.id, user: this.user.id, person_from: dev.active, person_to: pid });
       dev.active = pid;
       this.unlockState = null;
     }
@@ -425,7 +389,6 @@ export class FakeWho {
     } else if (this.data.persons[pid].pin_mode === "none") this.data.persons[pid].pin_mode = "login";
     this.data.pins[pid] = String(msg.new);
     this.unlockState = null;
-    this.addLog("pin_set", { person: pid, user: this.user.id });
     this.changed();
     return {};
   }
@@ -448,7 +411,6 @@ export class FakeWho {
     if (msg.person !== null && !this.data.persons[msg.person]) throw this.invalid("unknown_person");
     this.require("cloudless_who.room");
     if (room.person === msg.person) return {};
-    this.addLog("room", { area: msg.area, user: this.user.id, person_from: room.person, person_to: msg.person });
     room.person = msg.person;
     room.since = new Date().toISOString();
     this.changed();
@@ -483,7 +445,6 @@ export class FakeWho {
       if (!this.data.persons[dev.active]) dev.active = dev.default;
     }
     for (const room of Object.values(this.data.rooms)) if (!this.data.persons[room.person]) room.person = null;
-    this.addLog("persons", { user: this.user.id, removed: removed.length ? removed : null });
     this.changed();
     return this.config();
   }
@@ -495,7 +456,6 @@ export class FakeWho {
     else delete this.data.pins[msg.person];
     delete this.failures[msg.person];
     delete this.lockUntil[msg.person];
-    this.addLog("pin_set", { person: msg.person, user: this.user.id, detail: msg.pin ? "admin" : "removed" });
     this.changed();
     return {};
   }
@@ -510,7 +470,6 @@ export class FakeWho {
     const dev = this.data.devices[msg.device];
     if (!dev) throw this.invalid("unknown_device");
     Object.assign(dev, clone(msg.fields));
-    this.addLog("device", { device: dev.id, user: this.user.id, detail: "changed" });
     this.changed();
     return this.deviceList();
   }
@@ -520,16 +479,8 @@ export class FakeWho {
     if (!this.data.devices[msg.device]) throw this.invalid("unknown_device");
     delete this.data.devices[msg.device];
     if (this.myDevice === msg.device) this.myDevice = null;
-    this.addLog("device", { device: msg.device, user: this.user.id, detail: "deleted" });
     this.changed();
     return this.deviceList();
-  }
-
-  ws_log(msg) {
-    this.adminCheck();
-    const limit = msg.limit || 200;
-    const list = msg.before == null ? this.log : this.log.filter((e) => e.n < msg.before);
-    return list.slice(-limit).reverse();
   }
 
   ws_export() {
