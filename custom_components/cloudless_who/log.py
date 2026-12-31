@@ -181,8 +181,9 @@ class WhoLog(LogFile):
         # The old file stays, so the way back to an earlier version stays open.
         old = (await self._old.async_load() or {}).get("entries", [])
         if entries := [entry for entry in old if entry.get("n", 0) > self._seq]:
-            await self.hass.async_add_executor_job(self._append, entries)
+            self._pending = entries
             self._seq = entries[-1]["n"]
+            await self.async_flush()
 
     async def async_remove(self) -> None:
         await super().async_remove()

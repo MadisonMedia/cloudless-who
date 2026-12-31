@@ -7,7 +7,7 @@ After updating, restart Home Assistant and reload the browser.
 ### Added
 
 - **One page for Cloudless** at `/cloudless`: Who and other Cloudless building blocks share a header and are one tap apart. Unsaved changes stay while you look at another section. Sections that are not installed are gray; open one to see what it adds and to install it from the Marketplace.
-- **One log for all building blocks** in the header of that page. Filter by building block, kind, person, room, device or rhythm, period and text, and save the result as CSV. It replaces the tab "Log" of the Who page; existing entries stay. Who now keeps its entries for good instead of the last 5000. The dialog of a person leads to their entries.
+- **One log for all building blocks** in the header of that page. Filter by building block, kind, person, room, device or rhythm, period and text, and save the result as CSV. It replaces the tab "Log" of the Who page; existing entries stay. Who now keeps all entries until you delete the integration, not just the last 5000. The dialog of a person leads to their entries.
 - **"Cloudless" in the settings of Home Assistant,** below Devices & services. Home Assistant has no official way for this, so the entry may be missing after an update of Home Assistant. Turn it off with the sliders in the header.
 - **One shared sidebar entry "Cloudless",** off by default, in the same place.
 - **The rhythm of a person in Maestro** shows in the dialog of the person and opens there.

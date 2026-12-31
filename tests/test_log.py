@@ -79,3 +79,27 @@ async def test_takes_over_the_entries_of_earlier_versions(hass: HomeAssistant, h
     await again.async_remove()
     assert list(again.newest_first()) == []
     assert OLD_LOG_KEY not in hass_storage
+
+
+async def test_a_full_disk_does_not_keep_who_from_starting(
+    hass: HomeAssistant, hass_storage: dict[str, Any], monkeypatch
+) -> None:
+    old = [{"n": n, "ts": "2026-05-01T10:00:00+00:00", "kind": "rights"} for n in range(1, 5001)]
+    hass_storage[OLD_LOG_KEY] = {"version": 1, "key": OLD_LOG_KEY, "data": {"entries": old}}
+    log = WhoLog(hass)
+    write = log._append
+
+    def refuse(*_: Any) -> None:
+        raise OSError("No space left")
+
+    monkeypatch.setattr(log, "_append", refuse)
+    await log.async_load()
+    monkeypatch.setattr(log, "_append", write)
+    log.add("persons")
+    await hass.async_block_till_done()
+    assert [e["n"] for e in log._entries(log._files()[0])] == list(range(5001, 0, -1))
+
+    broken = WhoLog(hass)
+    monkeypatch.setattr(broken, "_last_number", refuse)
+    await broken.async_load()
+    assert broken._seq > 5001
