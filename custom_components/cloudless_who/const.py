@@ -17,6 +17,9 @@ LOG_SIZE: Final = 5000
 PANEL_URL: Final = "cloudless-who"
 PANEL_COMPONENT: Final = "cloudless-who-panel"
 URL_STATIC: Final = "/cloudless_who_static"
+URL_AVATAR: Final = f"/api/{DOMAIN}/avatar"
+# Uploads of the picture dialog carry this name, so Who knows which ones it may delete.
+UPLOAD_PREFIX: Final = "cloudless-who"
 
 # The register of functions lives apart from the config entry, so other building blocks can
 # announce their functions in any order.
@@ -40,7 +43,7 @@ PIN_LOGIN: Final = "login"
 PIN_FUNCTIONS: Final = "functions"
 PIN_MODES: Final = (PIN_NONE, PIN_LOGIN, PIN_FUNCTIONS)
 
-PIN_PATTERN: Final = r"^[0-9]{4,8}$"
+PIN_PATTERN: Final = r"^[0-9]{4,8}\Z"
 PIN_ITERATIONS: Final = 200_000
 # From the fifth wrong PIN on, a person is locked for 30 s, twice as long with every further one, at most 1 h.
 LOCK_AFTER: Final = 5

@@ -10,9 +10,9 @@ Eine Home-Assistant-Integration, die weiß, wer am Dashboard steht. Jede Person 
 
 ## Was du bekommst
 
-- **Personen** über den Personen von Home Assistant. Eine Person übernimmt Name und Bild ihrer HA-Person und kann mehrere HA-Benutzer haben, etwa den Benutzer des Bad-Terminals.
+- **Personen** über den Personen von Home Assistant. Eine Person übernimmt Name und Bild ihrer HA-Person oder bekommt ein eigenes Bild, einen von 284 Avataren oder einen Upload. Who zeigt dieses Bild auch an der HA-Person und bringt das vorige zurück, wenn es entfernt wird. Uploads heißen in Home Assistant `cloudless-who …`, und Who löscht sie, sobald keine Person sie mehr zeigt. Sie kann mehrere HA-Benutzer haben, etwa den Benutzer des Bad-Terminals.
 - **Rechte pro Person und Funktion** in drei Stufen: erlaubt, mit PIN, gesperrt. Regina darf ohne PIN Musik hören, zum Bewerten, Hinzufügen und Löschen braucht sie die PIN. Die Funktionen melden die Bausteine an, die Who nutzen.
-- **Eine optionale PIN** mit 4 bis 8 Ziffern pro Person: keine, beim Wechsel zur Person oder nur bei Funktionen mit der Stufe PIN. Nach fünf falschen PINs ist die Person 30 Sekunden gesperrt, mit jedem weiteren Fehler doppelt so lange, höchstens eine Stunde. Jeder Fehlversuch steht im Protokoll.
+- **Eine optionale PIN** mit 4 bis 8 Ziffern pro Person: keine, beim Wechsel zur Person oder nur bei Funktionen mit der Stufe PIN. Nach fünf falschen PINs ist die Person 30 Sekunden gesperrt, mit jedem weiteren Fehler doppelt so lange, höchstens eine Stunde. Jeder Fehlversuch steht im Protokoll. Jede Person setzt und ändert ihre eigene PIN. Ein Admin kann jede PIN setzen, zurücksetzen und entfernen.
 - **Ein schneller Personenwechsel** an jedem Dashboard: ein kleines Bild oben rechts, eine Karte für Wand-Tablets und ein Wähler, den andere Karten einbetten.
 - **Geräte.** Who erkennt jeden Browser und jede App an der Anmeldung und findet sie nach einer neuen Anmeldung wieder. Pro Gerät stellst du ein: welche Personen wählbar sind, die Standardperson, wie lange eine PIN gilt (eine Aktion, einige Minuten oder bis zum nächsten Wechsel) und ob eine Person mit ihrer PIN mehr darf als der angemeldete HA-Benutzer. Ein Tablet kann eine Hauptperson haben, zu der es nach einer Weile ohne Bedienung zurückkehrt.
 - **Räume.** Schalte einen Bereich als Raum ein und ordne ihm von Hand eine Person zu: über die Karte, eine Auswahl-Entität oder eine Aktion.
@@ -42,7 +42,7 @@ Benötigt Home Assistant 2026.2 oder neuer.
 
 1. **Integration hinzufügen:** **Einstellungen → Geräte & Dienste → Integration hinzufügen → Cloudless Who**. Who legt für jede HA-Person mit Benutzer eine Person an. HA-Admins werden Who-Admins.
 2. **Who-Seite öffnen** unter `/cloudless-who`: über **Konfigurieren** bei der Integration, über das Zahnrad in der Who-Karte oder über die Seitenleiste, wenn du sie einschaltest.
-3. **Personen und PINs:** Personen ohne HA-Person anlegen, weitere HA-Benutzer verknüpfen, festlegen, wann eine Person ihre PIN braucht, und die PIN setzen.
+3. **Personen und PINs:** Personen ohne HA-Person anlegen, weitere HA-Benutzer verknüpfen, festlegen, wann eine Person ihre PIN braucht, und die PIN setzen, zurücksetzen oder entfernen. Jede Person kann ihre PIN auch selbst setzen und ändern, in der Personenliste oder auf der Karte. Die erste selbst gesetzte PIN gilt beim Wechsel zu ihr, solange ein Admin nichts anderes gewählt hat.
 4. **Rechte:** Die Tabelle zeigt jede Person und jede angemeldete Funktion. Jede Zelle ist erlaubt, mit PIN oder gesperrt. Zellen, die vom Standard der Funktion abweichen, sind hervorgehoben. Who-Admins dürfen alles.
 5. **Geräte** erscheinen, sobald sie ein Dashboard geöffnet haben. Gib ihnen einen Namen und richte sie ein.
 6. **Räume:** Schalte die Bereiche ein, die eine Person haben sollen.
@@ -81,7 +81,7 @@ await who.async_require(hass, user_id, connection.refresh_token_id, "cloudless_m
 
 `async_require` löst `PinRequired` oder `Unauthorized` aus. Websocket-Befehle senden das als `cloudless_who_pin_required` und `cloudless_who_unauthorized`. Die Karte ruft dann `window.cloudlessWho.unlock()` auf und wiederholt die Aktion.
 
-`async_subscribe(hass, listener)` ruft `listener` bei jeder Änderung auf und auch, wenn Who geladen oder entladen wird. Das funktioniert schon vor dem Einrichten von Who und übersteht ein Neuladen. `persons(hass)` und `rooms(hass)` liefern die Personen und die Räume mit ihrer Person. Ohne Who arbeitet ein Baustein nur für den aktiven HA-Benutzer.
+`async_subscribe(hass, listener)` ruft `listener` bei jeder Änderung auf und auch, wenn Who geladen oder entladen wird. Das funktioniert schon vor dem Einrichten von Who und übersteht ein Neuladen. `<cloudless-who-switcher shape="square">` bettet den Personenwechsel mit quadratischen Bildern ein. `persons(hass)` und `rooms(hass)` liefern die Personen und die Räume mit ihrer Person. Ohne Who arbeitet ein Baustein nur für den aktiven HA-Benutzer.
 
 ## Entitäten, Aktionen und Ereignisse
 
@@ -103,4 +103,4 @@ In `tests/frontend/` liegen Testseiten, die Overlay, Karte und Who-Seite mit fes
 
 ## Lizenz
 
-MIT
+MIT. Die Avatare stammen von [DiceBear](https://www.dicebear.com) und sind gemeinfrei (CC0 1.0). Die Schriften für die Kürzel stehen unter der SIL Open Font License, siehe `custom_components/cloudless_who/fonts/OFL.txt`.

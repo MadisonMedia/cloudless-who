@@ -47,11 +47,12 @@ const T = {
     editPerson: "Person bearbeiten",
     addPerson: "Neue Person",
     haPerson: "HA-Person",
-    haPersonNone: "Keine – eigener Name und Bild",
-    haPersonHelp: "Name und Bild kommen von der HA-Person.",
+    haPersonNone: "Keine – eigener Name",
+    haPersonHelp: "Der Name kommt von der HA-Person.",
     linkedTo: "bei {name}",
     name: "Name",
-    picture: "Bild-URL (optional)",
+    picture: "Bild",
+    pictureHelp: "Ein hier gewähltes Bild bekommt auch die HA-Person. Entfernst du es, kommt ihr voriges Bild zurück.",
     haUsers: "HA-Benutzer",
     haUsersHelp: "Wer sich mit einem dieser Benutzer anmeldet, ist zuerst diese Person. Ein Benutzer gehört zu höchstens einer Person.",
     userOf: "gehört zu {name}",
@@ -171,6 +172,7 @@ const T = {
       pin_admin: "PIN für {person} gesetzt",
       pin_removed: "PIN von {person} entfernt",
       rights: "Rechte geändert",
+      picture: "Bild von {person} geändert",
       persons: "Personen geändert",
       persons_removed: "Personen geändert, entfernt: {names}",
       device_created: "{device} neu angemeldet",
@@ -225,11 +227,12 @@ const T = {
     editPerson: "Edit person",
     addPerson: "New person",
     haPerson: "HA person",
-    haPersonNone: "None – own name and picture",
-    haPersonHelp: "Name and picture come from the HA person.",
+    haPersonNone: "None – own name",
+    haPersonHelp: "The name comes from the HA person.",
     linkedTo: "used by {name}",
     name: "Name",
-    picture: "Picture URL (optional)",
+    picture: "Picture",
+    pictureHelp: "The HA person gets a picture chosen here, too. Removing it brings back their former one.",
     haUsers: "HA users",
     haUsersHelp: "Whoever signs in with one of these users is this person at first. A user belongs to one person at most.",
     userOf: "belongs to {name}",
@@ -349,6 +352,7 @@ const T = {
       pin_admin: "PIN set for {person}",
       pin_removed: "PIN of {person} removed",
       rights: "Rights changed",
+      picture: "Picture of {person} changed",
       persons: "Persons changed",
       persons_removed: "Persons changed, removed: {names}",
       device_created: "{device} signed in for the first time",
@@ -799,8 +803,11 @@ class WhoPanel extends HTMLElement {
 
   _pPic(p) {
     if (!p) return null;
-    if (p.ha_person) return this._haPerson(p.ha_person)?.picture || null;
-    return p.picture || null;
+    if (p.picture) return p.picture;
+    // Until it is saved, the HA person still shows the picture just removed.
+    const saved = (this.config?.persons || []).find((s) => s.id === p.id);
+    if (saved && "former_picture" in saved && saved.ha_person === p.ha_person) return saved.former_picture;
+    return this._haPerson(p.ha_person)?.picture || null;
   }
 
   _pub(p) {
@@ -923,6 +930,20 @@ class WhoPanel extends HTMLElement {
       case "confirm-ok":
         d.run();
         break;
+      case "picture": {
+        const d = this.dlg;
+        S.pickPicture({
+          hass: this._hass,
+          name: this._pName(d.data),
+          current: d.data.picture,
+          removable: !!d.data.picture,
+          submit: (picture) => {
+            d.data.picture = picture;
+            this._render();
+          },
+        });
+        break;
+      }
       case "pin-set":
         this._setPin(false);
         break;
@@ -992,9 +1013,6 @@ class WhoPanel extends HTMLElement {
       case "dlg.name":
         d.data.name = v;
         break;
-      case "dlg.picture":
-        d.data.picture = v.trim() || null;
-        break;
       case "dlg.ha_person":
         if (!committed) return;
         d.data.ha_person = v || null;
@@ -1002,7 +1020,6 @@ class WhoPanel extends HTMLElement {
           const h = this._haPerson(v);
           if (h) {
             d.data.name = h.name;
-            d.data.picture = null;
             const owner = this._userOwner(h.user_id, d.data.id);
             if (h.user_id && !owner && !d.data.users.includes(h.user_id)) d.data.users = [...d.data.users, h.user_id];
           }
@@ -1278,7 +1295,7 @@ class WhoPanel extends HTMLElement {
         users: [...(p.users || [])],
         admin: !!p.admin,
         pin_mode: PIN_MODES.includes(p.pin_mode) ? p.pin_mode : "none",
-        picture: p.ha_person ? null : (p.picture || "").trim().slice(0, 500) || null,
+        picture: (p.picture || "").trim().slice(0, 500) || null,
       })),
       rights,
       rooms: [...d.rooms],
@@ -1614,6 +1631,7 @@ class WhoPanel extends HTMLElement {
       case "pin_set":
         return fmt(e.detail === "admin" ? L.pin_admin : e.detail === "removed" ? L.pin_removed : L.pin_own, vars);
       case "persons":
+        if (e.detail === "picture") return fmt(L.picture, vars);
         return e.removed?.length ? fmt(L.persons_removed, { names: e.removed.map(person).join(", ") }) : L.persons;
       case "device":
         return fmt(L[`device_${e.detail}`] || L.device_changed, vars);
@@ -1744,7 +1762,8 @@ class WhoPanel extends HTMLElement {
             ${linked ? `<span class="help">${esc(t.haPersonHelp)}</span>` : ""}</label>
           <label class="field"><span class="label">${esc(t.name)}</span><input class="input" data-f="dlg.name" maxlength="60" value="${esc(linked ? this._pName(p) : p.name)}" ${linked ? "disabled" : ""}></label>
         </div>
-        ${linked ? "" : `<label class="field"><span class="label">${esc(t.picture)}</span><input class="input" data-f="dlg.picture" maxlength="500" value="${esc(p.picture || "")}" placeholder="/local/…"></label>`}
+        <div class="field"><span class="label">${esc(t.picture)}</span><div class="inline">${avatar(this._pub({ ...p, name: this._pName(p) || "?" }), 48)}<button class="btn" data-act="picture">${svg("image", 16)}${esc(S.tr(this._hass).picChange)}</button></div>
+          <span class="help">${esc(t.pictureHelp)}</span></div>
         <div class="field"><span class="label">${esc(t.haUsers)}</span><div class="checks">${users || `<div class="chk off">${esc(t.noHaUsers)}</div>`}</div><span class="help">${esc(t.haUsersHelp)}</span></div>
         <div class="field"><span class="label">${esc(t.pinMode)}</span><div class="seg" role="group">${modes}</div><span class="help">${esc(t.pinModeHelp[p.pin_mode])}</span></div>
         <label class="toggle"><span class="tt"><span class="ttitle">${esc(t.adminToggle)}</span><span class="help" style="margin:0">${esc(t.adminHelp)}</span></span>

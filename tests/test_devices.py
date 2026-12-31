@@ -252,11 +252,14 @@ async def test_cleanup_of_old_devices(hass: HomeAssistant, setup_who, hass_ws_cl
 async def test_own_pin(hass: HomeAssistant, setup_who, hass_ws_client) -> None:
     who, client, _device = await _matt_with_tablet(hass, setup_who, hass_ws_client)
     matt = pid_of(who, "Matt")
-    # Anyone can switch to a person without a PIN, so the first one comes from an admin.
-    msg = await _cmd(client, "set_pin", new="1357")
-    assert msg["error"]["code"] == "cloudless_who_unauthorized"
-    assert not who.persons[matt]["pin"]
-    assert (await _cmd(client, "admin_set_pin", person=matt, pin="1357"))["success"]
+    assert (await _cmd(client, "check_pin", pin="1357"))["error"]["message"] == "no_pin"
+    # The first one needs nothing, and from then on it is asked when switching to the person.
+    assert (await _cmd(client, "set_pin", new="1357"))["success"]
+    assert who.persons[matt]["pin"]
+    assert who.persons[matt]["pin_mode"] == "login"
+    assert (await _cmd(client, "check_pin", pin="0000"))["error"]["code"] == "cloudless_who_wrong_pin"
+    assert (await _cmd(client, "check_pin", pin="1357"))["success"]
+    assert (await _cmd(client, "hello", client_id=CLIENT))["result"]["active"]["unlocked"] is False
     msg = await _cmd(client, "set_pin", new="2468")
     assert msg["error"]["code"] == "cloudless_who_pin_required"
     msg = await _cmd(client, "set_pin", old="0000", new="2468")
@@ -264,6 +267,19 @@ async def test_own_pin(hass: HomeAssistant, setup_who, hass_ws_client) -> None:
     assert (await _cmd(client, "set_pin", old="1357", new="2468"))["success"]
     msg = await _cmd(client, "set_pin", old="2468", new="12")
     assert not msg["success"]
+
+
+async def test_own_pin_keeps_the_mode_an_admin_chose(hass: HomeAssistant, setup_who, hass_ws_client) -> None:
+    who, client, _device = await _matt_with_tablet(hass, setup_who, hass_ws_client)
+    matt = who.persons[pid_of(who, "Matt")]
+    matt["pin_mode"] = "functions"
+    assert (await _cmd(client, "set_pin", new="1357"))["success"]
+    assert matt["pin_mode"] == "functions"
+    # An admin resets the PIN without the old one, and removes it.
+    assert (await _cmd(client, "admin_set_pin", person=matt["id"], pin="2468"))["success"]
+    assert (await _cmd(client, "check_pin", pin="2468"))["success"]
+    assert (await _cmd(client, "admin_set_pin", person=matt["id"], pin=None))["success"]
+    assert matt["pin"] is None
 
 
 async def test_subscribe_sends_changes(hass: HomeAssistant, setup_who, hass_ws_client) -> None:

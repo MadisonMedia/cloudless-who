@@ -157,6 +157,7 @@ export class FakeWho {
 
   picture(pid) {
     const p = this.data.persons[pid];
+    if (p?.picture) return p.picture;
     if (!p) return null;
     if (p.ha_person) return HA_PERSONS.find((h) => h.entity_id === p.ha_person)?.picture || null;
     return p.picture;
@@ -170,7 +171,7 @@ export class FakeWho {
   public(pid) {
     const p = this.data.persons[pid];
     const hasPin = !!this.data.pins[pid];
-    return { id: pid, name: this.name(pid), picture: this.picture(pid), has_pin: hasPin, pin_on_switch: hasPin && p.pin_mode === "login", locked_until: this.lockedUntil(pid) };
+    return { id: pid, name: this.name(pid), picture: this.picture(pid), own_picture: !!p.picture, has_pin: hasPin, pin_on_switch: hasPin && p.pin_mode === "login", locked_until: this.lockedUntil(pid) };
   }
 
   selectable(dev) {
@@ -407,7 +408,33 @@ export class FakeWho {
     return Object.fromEntries(msg.functions.map((k) => [k, this.evaluate(k).result]));
   }
 
-  ws_set_pin() {
+  ws_check_pin(msg) {
+    const pid = this.activePerson();
+    if (!pid) throw this.err("unauthorized");
+    if (!this.data.pins[pid]) throw this.invalid("no_pin");
+    this.verify(pid, String(msg.pin));
+    return {};
+  }
+
+  ws_set_pin(msg) {
+    const pid = this.activePerson();
+    if (!pid) throw this.err("unauthorized");
+    if (this.data.pins[pid]) {
+      if (msg.old == null) throw this.err("pin_required", { person: pid });
+      this.verify(pid, String(msg.old));
+    } else if (this.data.persons[pid].pin_mode === "none") this.data.persons[pid].pin_mode = "login";
+    this.data.pins[pid] = String(msg.new);
+    this.unlockState = null;
+    this.addLog("pin_set", { person: pid, user: this.user.id });
+    this.changed();
+    return {};
+  }
+
+  ws_set_picture(msg) {
+    const pid = this.activePerson();
+    if (!pid) throw this.err("unauthorized");
+    this.data.persons[pid].picture = msg.picture;
+    this.changed();
     return {};
   }
 
@@ -560,6 +587,11 @@ export function makeHass({ lang = "de", dark = false, admin = false, device = ID
       "cloudless-who": { component_name: "custom", url_path: "cloudless-who" },
     },
     callWS: (msg) => who.handle(msg),
+    // Uploads end here; the page then asks for an address that does not exist.
+    fetchWithAuth: async (_path, init) => {
+      window.uploaded = init.body.get("file");
+      return new Response(JSON.stringify({ id: "0".repeat(32) }), { status: 200 });
+    },
     connection,
   };
   // Room entities, so a room card notices changes through the states, as in HA.

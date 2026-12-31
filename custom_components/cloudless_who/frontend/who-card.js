@@ -294,6 +294,7 @@ class WhoCard extends HTMLElement {
     if (act === "settings") api?.openSettings();
     else if (act === "unlock") api?.unlock();
     else if (act === "lock") api?.lock();
+    else if (act === "own") api?.own(el);
     else if (act === "pick") {
       const id = el.dataset.id === "" ? null : el.dataset.id;
       if (this._cfg.target === "room") this._setRoom(id);
@@ -412,6 +413,10 @@ class WhoCard extends HTMLElement {
         ? `<button class="chip" data-act="lock" title="${S.esc(t.lock)}">${S.svg("unlock", 15, 2.2)}<span>${S.esc(S.unlockText(hass, active))}</span></button>`
         : `<button class="ibtn" data-act="unlock" title="${S.esc(s.lockedPin)}" aria-label="${S.esc(s.lockedPin)}">${S.svg("lock", 19, 1.8)}</button>`;
     }
+    if (active) {
+      const label = S.esc(t.own);
+      lockBtn += `<button class="ibtn" data-act="own" title="${label}" aria-label="${label}" aria-haspopup="menu">${S.svg("user", 19, 1.8)}</button>`;
+    }
     if (this._cfg.layout === "compact") {
       const sub = active?.unlocked
         ? `${S.svg("unlock", 13, 2.2)}<span>${S.esc(S.unlockText(hass, active))}</span>`
@@ -467,6 +472,8 @@ class WhoCard extends HTMLElement {
 const SWITCHER_CSS = `
 :host { display: inline-flex; vertical-align: middle; }
 :host([hidden]) { display: none; }
+:host([shape="square"]) { --who-avatar-radius: 10px; }
+:host([shape="square"]) button { border-radius: 13px; }
 ${S.AVATAR_CSS}
 button { display: inline-flex; align-items: center; gap: 8px; height: var(--who-h, 40px); padding: 0 8px 0 3px; border: 0; border-radius: 999px;
   background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent); color: var(--primary-text-color, #212121); cursor: pointer;

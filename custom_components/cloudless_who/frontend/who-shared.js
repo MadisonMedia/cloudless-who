@@ -189,6 +189,22 @@ export const T = {
     backspace: "Ziffer löschen",
     digits: "{n} Ziffern eingegeben",
     unlock: "Mit PIN freischalten",
+    pinSet: "PIN setzen",
+    pinChange: "PIN ändern",
+    pinOld: "Bisherige PIN",
+    pinNew: "Neue PIN, 4 bis 8 Ziffern",
+    pinRepeat: "Neue PIN wiederholen",
+    pinDone: "PIN gespeichert",
+    own: "PIN und Bild",
+    picChange: "Bild ändern",
+    picTitle: "Bild wählen",
+    picUpload: "Eigenes Bild hochladen",
+    picRemove: "Bild entfernen",
+    picBusy: "Bild wird hochgeladen …",
+    picGroups: { people: "Menschen", kids: "Kinder", voxel: "Klötzchen", animals: "Tiere", figures: "Figuren", plain: "Schlicht", initials: "Mit Kürzel" },
+    picFonts: { "": "Klar", round: "Rund", serif: "Serifen", script: "Schreibschrift", mono: "Schreibmaschine", narrow: "Schmal" },
+    picLetters: "Buchstaben",
+    picFont: "Schriftart",
     lock: "Freigabe beenden",
     unlockedUntil: "Freigeschaltet bis {time}",
     unlockedSwitch: "Freigeschaltet bis zum Wechsel",
@@ -199,12 +215,15 @@ export const T = {
     errors: {
       pin_required: "Dafür ist die PIN nötig.",
       wrong_pin: "Falsche PIN.",
+      pin_mismatch: "Die PINs sind nicht gleich. Bitte noch einmal.",
       locked: "Zu viele falsche PINs. Versuche es später noch einmal.",
       not_selectable: "Diese Person ist an diesem Gerät nicht wählbar.",
       no_device: "Diese Verbindung gehört zu keinem Gerät.",
       unauthorized: "Die aktive Person darf das nicht.",
       invalid: "Ungültige Eingabe.",
       not_loaded: "Cloudless Who ist nicht eingerichtet.",
+      bad_image: "Dieses Bild lässt sich nicht lesen.",
+      upload: "Das Hochladen hat nicht geklappt.",
       no_pin: "Für diese Person ist keine PIN gesetzt.",
       unknown_person: "Unbekannte Person.",
       unknown_room: "Dieser Bereich ist kein Raum von Who.",
@@ -234,6 +253,22 @@ export const T = {
     backspace: "Delete digit",
     digits: "{n} digits entered",
     unlock: "Unlock with PIN",
+    pinSet: "Set PIN",
+    pinChange: "Change PIN",
+    pinOld: "Current PIN",
+    pinNew: "New PIN, 4 to 8 digits",
+    pinRepeat: "Repeat the new PIN",
+    pinDone: "PIN saved",
+    own: "PIN and picture",
+    picChange: "Change picture",
+    picTitle: "Choose a picture",
+    picUpload: "Upload your own picture",
+    picRemove: "Remove picture",
+    picBusy: "Uploading the picture …",
+    picGroups: { people: "People", kids: "Kids", voxel: "Blocks", animals: "Animals", figures: "Figures", plain: "Plain", initials: "With initials" },
+    picFonts: { "": "Clear", round: "Round", serif: "Serif", script: "Script", mono: "Typewriter", narrow: "Narrow" },
+    picLetters: "Letters",
+    picFont: "Font",
     lock: "End unlock",
     unlockedUntil: "Unlocked until {time}",
     unlockedSwitch: "Unlocked until the next switch",
@@ -244,12 +279,15 @@ export const T = {
     errors: {
       pin_required: "This needs the PIN.",
       wrong_pin: "Wrong PIN.",
+      pin_mismatch: "The PINs do not match. Please try again.",
       locked: "Too many wrong PINs. Try again later.",
       not_selectable: "This person cannot be chosen on this device.",
       no_device: "This connection belongs to no device.",
       unauthorized: "The active person may not do this.",
       invalid: "Invalid input.",
       not_loaded: "Cloudless Who is not set up.",
+      bad_image: "This picture cannot be read.",
+      upload: "The upload did not work.",
       no_pin: "This person has no PIN.",
       unknown_person: "Unknown person.",
       unknown_room: "This area is not a Who room.",
@@ -326,6 +364,8 @@ export const ICONS = {
   room: "M3 10.5L12 3l9 7.5 M5 9v11h14V9 M10 20v-6h4v6",
   list: "M8 6h13 M8 12h13 M8 18h13 M3.5 6h.01 M3.5 12h.01 M3.5 18h.01",
   sliders: "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",
+  image: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8.5 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 20",
+  upload: "M12 16V4 M7 9l5-5 5 5 M5 20h14",
   plus: "M12 5v14 M5 12h14",
   edit: "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
   trash: "M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6",
@@ -373,7 +413,7 @@ export function avatar(person, size = 40, cls = "") {
 }
 
 export const AVATAR_CSS = `
-.who-av { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; overflow: hidden;
+.who-av { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: var(--who-avatar-radius, 50%); overflow: hidden;
   background: hsl(var(--who-hue, 210) 42% 52%); color: #fff; font-weight: 500; letter-spacing: .02em; user-select: none; line-height: 1; }
 .who-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .who-av.none { background: color-mix(in srgb, var(--primary-text-color, #212121) 8%, transparent); color: var(--secondary-text-color, #727272); }
@@ -470,7 +510,7 @@ export function pickPerson({ hass, persons, activeId, anchor, title, nobody = fa
   root.innerHTML = `<style>${LAYER_CSS}${LIST_CSS}</style>
     <div class="layer ${narrow ? "sheet" : ""}"><div class="back"></div>
       <div class="pop" role="menu" aria-label="${esc(title || t.choose)}">
-        <div class="title">${esc(title || t.choose)}</div>${list}${acts ? `<div class="sep"></div>${acts}` : ""}
+        <div class="title">${esc(title || t.choose)}</div>${list}${acts ? `${list ? `<div class="sep"></div>` : ""}${acts}` : ""}
       </div></div>`;
   const pop = root.querySelector(".pop");
   if (!narrow) {
@@ -738,6 +778,205 @@ export function pinPad({ hass, person, subtitle, lockedUntil = null, submit }) {
     if (until) startTicker();
     draw();
     touch();
+    dlg.focus({ preventScroll: true });
+  });
+}
+
+// -- pictures --
+
+const AVATARS = [
+  { key: "people", styles: [["jonna", 60]] },
+  { key: "kids", styles: [["jonna-kids", 40]] },
+  { key: "voxel", styles: [["voxel-art", 40]] },
+  { key: "animals", styles: [["bears", 24], ["dogs", 24]] },
+  { key: "figures", styles: [["critters", 8], ["sprouts", 8], ["voxel-bot", 8], ["pixelbot", 8]] },
+  { key: "plain", styles: [["gaze-3d", 8], ["shape-face", 8], ["line-face", 8]] },
+  { key: "initials", styles: [["glass", 20], ["waves", 20]] },
+];
+const AVATAR_URL = "/cloudless_who_static/avatars/";
+// The backend draws the initials into these; see avatars.py.
+const INITIALS_URL = "/api/cloudless_who/avatar/";
+const PICTURE_SIZE = 512;
+
+/** Cut a picture to a square, scale it down and store it in Home Assistant. Returns its address. */
+async function uploadPicture(hass, file, name) {
+  let blob;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const side = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = PICTURE_SIZE;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, PICTURE_SIZE, PICTURE_SIZE);
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, PICTURE_SIZE, PICTURE_SIZE);
+    bitmap.close();
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  } catch (_err) {
+    blob = null;
+  }
+  if (!blob) throw { code: `${DOMAIN}_bad_image` };
+  const body = new FormData();
+  // The backend deletes only uploads whose name starts like this.
+  const label = String(name || "").replace(/[^\p{L}\p{N} _-]/gu, "").trim();
+  body.append("file", blob, `cloudless-who${label ? ` ${label}` : ""}.jpg`);
+  let id = null;
+  try {
+    const resp = await hass.fetchWithAuth("/api/image/upload", { method: "POST", body });
+    if (resp.ok) id = (await resp.json()).id;
+  } catch (_err) {
+    id = null;
+  }
+  if (!id) throw { code: `${DOMAIN}_upload` };
+  return `/api/image/serve/${id}/${PICTURE_SIZE}x${PICTURE_SIZE}`;
+}
+
+const PICTURE_CSS = `
+.dlg.pics { width: min(560px, 100%); align-items: stretch; padding: 22px 20px 20px; }
+.pics h2 { margin: 0 48px 14px 4px; font-size: 20px; font-weight: 500; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tool { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 21px; font-size: 14px; font-weight: 500;
+  background: color-mix(in srgb, var(--primary-text-color, #212121) 7%, transparent); }
+.tool:hover { background: color-mix(in srgb, var(--primary-text-color, #212121) 12%, transparent); }
+.pics .msg { margin: 6px 4px 0; min-height: 20px; text-align: left; }
+.pics h3 { margin: 10px 4px 8px; font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--secondary-text-color, #727272); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; }
+.pic { padding: 0; border: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 1; background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent); }
+.pic img { display: block; width: 100%; height: 100%; }
+.pic:hover, .pic:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+.pic.sel { outline: 3px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.opts:empty { display: none; }
+.nav { position: sticky; top: -22px; z-index: 1; margin: 4px -20px 0; padding: 8px 20px; background: ${surface}; }
+.opt { min-height: 34px; padding: 0 13px; border: 0; border-radius: 17px; font-size: 13px; background: color-mix(in srgb, var(--primary-text-color, #212121) 7%, transparent); }
+.opt:hover { background: color-mix(in srgb, var(--primary-text-color, #212121) 12%, transparent); }
+.opt.sel { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+.pics .x { z-index: 2; }
+.busy .grid, .busy .tools { opacity: .5; pointer-events: none; }
+`;
+
+let openPics = null;
+
+/**
+ * Choose an avatar or upload a picture. `submit(address)` stores the choice, null removes the own picture.
+ * Resolves with true when something was chosen, else false.
+ */
+export function pickPicture({ hass, name = "", current = null, removable = false, submit }) {
+  if (openPics) openPics(false);
+  const t = tr(hass);
+  const { host, root } = layerHost("picture");
+  const letters = [...initials(name)].filter((c) => /[\p{L}\p{N}]/u.test(c)).slice(0, 2).join("");
+  // Initials: one or two letters and the font, as in the picture chosen before.
+  const chosen = current?.startsWith(INITIALS_URL) ? current.slice(INITIALS_URL.length, -4).split("/") : [];
+  let font = chosen.length === 3 && t.picFonts[chosen[1]] ? chosen[1] : "";
+  let one = false;
+  try {
+    one = chosen.length > 1 && [...decodeURIComponent(chosen[chosen.length - 1])].length === 1;
+  } catch {
+    // Not a valid address: start with two letters.
+  }
+  const address = (g, avatarName) => {
+    if (g.key !== "initials" || !letters) return `${AVATAR_URL}${avatarName}.svg`;
+    const text = one ? [...letters][0] : letters;
+    return `${INITIALS_URL}${avatarName}/${font ? `${font}/` : ""}${encodeURIComponent(text)}.svg`;
+  };
+  const pics = (g) =>
+    g.styles
+      .flatMap(([style, count]) => Array.from({ length: count }, (_, i) => `${style}-${i + 1}`))
+      .map((avatarName) => {
+        const url = address(g, avatarName);
+        return `<button class="pic ${url === current ? "sel" : ""}" data-p="${esc(url)}" aria-label="${avatarName}"><img src="${esc(url)}" alt="" loading="lazy" draggable="false"></button>`;
+      })
+      .join("");
+  const choice = (key, value, label, on) => `<button class="opt ${on ? "sel" : ""}" data-${key}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const options = () =>
+    letters
+      ? `<div class="opts" role="group" aria-label="${esc(t.picLetters)}">${
+          [...letters].length > 1 ? choice("n", "2", letters, !one) + choice("n", "1", [...letters][0], one) : ""
+        }</div><div class="opts" role="group" aria-label="${esc(t.picFont)}">${Object.entries(t.picFonts)
+          .map(([key, label]) => choice("font", key, label, key === font))
+          .join("")}</div>`
+      : "";
+  const nav = AVATARS.map((g) => `<button class="opt" data-go="${g.key}">${esc(t.picGroups[g.key])}</button>`).join("");
+  const groups = AVATARS.map(
+    (g) => `<h3 data-g="${g.key}">${esc(t.picGroups[g.key])}</h3>${g.key === "initials" ? `<div class="own">${options()}</div>` : ""}<div class="grid" data-grid="${g.key}">${pics(g)}</div>`,
+  ).join("");
+  root.innerHTML = `<style>${LAYER_CSS}${PIN_CSS}${PICTURE_CSS}</style>
+    <div class="layer"><div class="back">
+      <div class="dlg pics" role="dialog" aria-modal="true" aria-label="${esc(t.picTitle)}" tabindex="-1">
+        <button class="x" data-k="close" aria-label="${esc(t.close)}">${svg("close", 20)}</button>
+        <h2>${esc(t.picTitle)}</h2>
+        <div class="tools"><button class="tool" data-k="upload">${svg("upload", 17)}${esc(t.picUpload)}</button>${
+          removable ? `<button class="tool" data-k="remove">${svg("trash", 17)}${esc(t.picRemove)}</button>` : ""
+        }</div>
+        <input type="file" accept="image/*" hidden>
+        <div class="msg" role="status"></div><div class="opts nav">${nav}</div>${groups}
+      </div></div></div>`;
+  const dlg = root.querySelector(".dlg");
+  const msgEl = root.querySelector(".msg");
+  const input = root.querySelector("input");
+  const prevFocus = document.activeElement;
+  return new Promise((resolve) => {
+    const close = (value) => {
+      if (openPics !== close) return;
+      openPics = null;
+      window.removeEventListener("keydown", onKey, true);
+      host.remove();
+      try {
+        prevFocus?.focus?.();
+      } catch (_err) {
+        // element is gone
+      }
+      resolve(value);
+    };
+    const onKey = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      close(false);
+    };
+    const run = async (get, text = "") => {
+      if (dlg.classList.contains("busy")) return;
+      dlg.classList.add("busy");
+      msgEl.className = "msg";
+      msgEl.textContent = text;
+      try {
+        await submit(await get());
+        close(true);
+      } catch (err) {
+        dlg.classList.remove("busy");
+        msgEl.className = "msg err";
+        msgEl.textContent = errorText(hass, err);
+        dlg.scrollTop = 0;
+      }
+    };
+    openPics = close;
+    window.addEventListener("keydown", onKey, true);
+    root.querySelector(".back").addEventListener("click", (ev) => {
+      if (ev.target.classList.contains("back")) close(false);
+    });
+    dlg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.k === "close") close(false);
+      else if (b.dataset.k === "upload") input.click();
+      else if (b.dataset.k === "remove") run(async () => null);
+      else if (b.dataset.p) run(async () => b.dataset.p);
+      else if (b.dataset.go) {
+        const nav = root.querySelector(".nav");
+        dlg.scrollTo({ top: root.querySelector(`[data-g="${b.dataset.go}"]`).offsetTop - nav.offsetHeight - 4, behavior: "smooth" });
+      } else if (b.dataset.n || b.dataset.font !== undefined) {
+        if (b.dataset.n) one = b.dataset.n === "1";
+        else font = b.dataset.font;
+        root.querySelector(".own").innerHTML = options();
+        root.querySelector('[data-grid="initials"]').innerHTML = pics(AVATARS.find((g) => g.key === "initials"));
+      }
+    });
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      input.value = "";
+      if (file) run(() => uploadPicture(hass, file, name), t.picBusy);
+    });
     dlg.focus({ preventScroll: true });
   });
 }

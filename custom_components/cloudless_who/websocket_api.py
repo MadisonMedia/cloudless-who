@@ -26,6 +26,7 @@ from .model import (
     PinRequired,
     Unauthorized,
     WhoError,
+    own_picture,
     pin_text,
 )
 from .who import Who
@@ -49,7 +50,9 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         ws_lock,
         ws_activity,
         ws_check,
+        ws_check_pin,
         ws_set_pin,
+        ws_set_picture,
         ws_rooms,
         ws_set_room,
         ws_config,
@@ -190,6 +193,13 @@ def ws_check(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], w
     )
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/check_pin", vol.Required("pin"): pin_text})
+@_handler()
+async def ws_check_pin(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], who: Who) -> None:
+    await who.async_check_pin(connection.user, connection.refresh_token_id, msg["pin"])
+    connection.send_result(msg["id"], {})
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/set_pin",
@@ -200,6 +210,18 @@ def ws_check(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], w
 @_handler()
 async def ws_set_pin(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], who: Who) -> None:
     await who.async_set_own_pin(connection.user, connection.refresh_token_id, msg.get("old"), msg["new"])
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_picture",
+        vol.Required("picture"): vol.Any(None, own_picture),
+    }
+)
+@_handler()
+async def ws_set_picture(hass: HomeAssistant, connection: Connection, msg: dict[str, Any], who: Who) -> None:
+    await who.async_set_own_picture(connection.user, connection.refresh_token_id, msg["picture"])
     connection.send_result(msg["id"], {})
 
 

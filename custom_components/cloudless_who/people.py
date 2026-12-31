@@ -84,8 +84,10 @@ def display_name(hass: HomeAssistant, person: dict[str, Any]) -> str:
 
 
 def display_picture(hass: HomeAssistant, person: dict[str, Any]) -> str | None:
-    """The picture comes from the HA person, if there is one."""
+    """The picture chosen in Who, else the one of the HA person."""
+    if person.get("picture"):
+        return person["picture"]
     if person.get("ha_person"):
         state = hass.states.get(person["ha_person"])
         return state.attributes.get("entity_picture") if state else None
-    return person.get("picture")
+    return None
