@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/MadisonMedia/cloudless-who/main/custom_components/cloudless_who/brand/icon@2x.png" alt="Who logo: two persons" width="120">
+
 # Cloudless Who
 
 A Home Assistant integration that knows who is at the dashboard. Each person gets rights per function, a PIN if wanted, and a quick switch at every tablet, without logging Home Assistant out. Rooms belong to a person, so other Cloudless building blocks can follow their settings.
