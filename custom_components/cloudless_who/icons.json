@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "select": {
+      "room_person": {
+        "default": "mdi:account-switch"
+      }
+    }
+  },
+  "services": {
+    "set_room_person": {
+      "service": "mdi:account-switch"
+    }
+  }
+}

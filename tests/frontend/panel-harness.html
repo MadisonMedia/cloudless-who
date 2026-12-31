@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who · Einstellungsseite (Testseite)</title>
+<style id="base"></style>
+<style>
+  html, body { height: 100%; }
+  cloudless-who-panel { display: block; height: 100vh; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { HARNESS_CSS, IDS, makeHass, mountHomeAssistant } from "./who-harness-data.js";
+
+  const q = new URLSearchParams(location.search);
+  const base = new URL("../../custom_components/cloudless_who/frontend/", location.href).href;
+  const scene = q.get("scene") || "";
+  const dark = q.get("theme") === "dark";
+  const lang = q.get("lang") || "de";
+  document.getElementById("base").textContent = HARNESS_CSS;
+  document.documentElement.className = dark ? "dark" : "light";
+  const { hass, who } = makeHass({ lang, dark, admin: q.get("admin") !== "0", device: IDS.kitchen, scene });
+  // On this page Matt is at the kitchen tablet, unless the scene wants Regina (denied or PIN).
+  if (!["panelpin", "denied"].includes(scene)) who.data.devices[IDS.kitchen].active = IDS.matt;
+  const tab = q.get("tab");
+  history.replaceState(null, "", `/cloudless-who${tab ? `?tab=${tab}` : ""}`);
+  mountHomeAssistant(hass);
+  window.hass = hass;
+  window.who = who;
+  await import(`${base}who-overlay.js`);
+  await import(`${base}who-card.js`);
+  await import(`${base}who-panel.js`);
+  const panel = document.createElement("cloudless-who-panel");
+  panel.narrow = q.get("narrow") === "1";
+  document.body.appendChild(panel);
+  panel.hass = hass;
+  window.panel = panel;
+  window.harnessReady = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Cloudless Who ist schon eingerichtet. Personen, Rechte und Geräte stellst du auf der Who-Seite ein."
+    },
+    "step": {
+      "user": {
+        "title": "Cloudless Who einrichten",
+        "description": "Who legt für jede Home-Assistant-Person mit Benutzer eine Person an. HA-Admins werden Who-Admins. Alles Weitere stellst du auf der Who-Seite unter [{url}]({url}) ein. Du erreichst sie auch hier über Konfigurieren und über das Zahnrad in der Karte.",
+        "data": {
+          "sidebar": "Who in der Seitenleiste zeigen"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cloudless Who",
+        "description": "Die Who-Seite liegt unter [{url}]({url}). Du erreichst sie auch über das Zahnrad in der Who-Karte.",
+        "data": {
+          "sidebar": "Who in der Seitenleiste zeigen"
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "room_person": {
+        "name": "Person {area}"
+      }
+    }
+  },
+  "services": {
+    "set_room_person": {
+      "name": "Person einem Raum zuordnen",
+      "description": "Legt fest, welcher Person ein Raum gehört. Ruft ein Benutzer die Aktion auf, prüft Who das Recht, Räume zuzuordnen.",
+      "fields": {
+        "area": {
+          "name": "Raum",
+          "description": "Ein Bereich, der auf der Who-Seite als Raum eingeschaltet ist."
+        },
+        "person": {
+          "name": "Person",
+          "description": "ID oder Name der Person, oder none für niemanden."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Cloudless Who ist nicht eingerichtet."
+    },
+    "pin_required": {
+      "message": "Dafür ist die PIN der Person nötig."
+    },
+    "unauthorized": {
+      "message": "Die aktive Person darf das nicht."
+    },
+    "wrong_pin": {
+      "message": "Falsche PIN."
+    },
+    "locked": {
+      "message": "Zu viele falsche PINs. Versuche es später noch einmal."
+    },
+    "not_selectable": {
+      "message": "Diese Person ist an diesem Gerät nicht wählbar."
+    },
+    "no_device": {
+      "message": "Diese Verbindung gehört zu keinem Gerät."
+    },
+    "unknown_room": {
+      "message": "{area} ist kein Raum von Cloudless Who. Schalte den Bereich auf der Who-Seite als Raum ein."
+    },
+    "unknown_person": {
+      "message": "Unbekannte Person."
+    },
+    "invalid": {
+      "message": "Ungültige Eingabe."
+    }
+  }
+}

@@ -1,0 +1,11 @@
+set_room_person:
+  fields:
+    area:
+      required: true
+      selector:
+        area:
+    person:
+      required: true
+      example: none
+      selector:
+        text:
