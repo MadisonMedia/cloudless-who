@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who · Karte (Testseite)</title>
+<style id="base"></style>
+<style>
+  body { padding: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; max-width: 1200px; }
+  .slot { display: flex; flex-direction: column; gap: 6px; }
+  .slot > span { font-size: 12px; color: var(--secondary-text-color); letter-spacing: .03em; }
+  .maestro { border-radius: 12px; border: 1px solid var(--divider-color); background: var(--card-background-color); padding: 12px 14px; display: flex;
+    align-items: center; gap: 12px; }
+  .maestro .clock { font-size: 34px; font-weight: 300; flex: 1; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script type="module">
+  import { HARNESS_CSS, IDS, defineHaCard, makeHass, mountHomeAssistant } from "./who-harness-data.js";
+
+  const q = new URLSearchParams(location.search);
+  const base = new URL("../../custom_components/cloudless_who/frontend/", location.href).href;
+  const scene = q.get("scene") || "";
+  const dark = q.get("theme") === "dark";
+  const lang = q.get("lang") || "de";
+  document.getElementById("base").textContent = HARNESS_CSS;
+  document.documentElement.className = dark ? "dark" : "light";
+  defineHaCard();
+  const { hass, who } = makeHass({ lang, dark, admin: q.get("admin") === "1", device: scene === "nodevice" ? null : IDS.kitchen, scene });
+  history.replaceState(null, "", q.get("overlay") === "1" ? "/lovelace/home" : "/lovelace/home?who=off");
+  mountHomeAssistant(hass);
+  window.hass = hass;
+  window.who = who;
+  await import(`${base}who-overlay.js`);
+  await import(`${base}who-card.js`);
+
+  const de = lang === "de";
+  let variants = [
+    ["device-row", { target: "device", layout: "row" }, de ? "Gerät · nebeneinander" : "Device · row"],
+    ["device-compact", { target: "device", layout: "compact" }, de ? "Gerät · kompakt" : "Device · compact"],
+    ["room-row", { target: "room", area: "kueche", layout: "row" }, de ? "Raum Küche · nebeneinander" : "Room kitchen · row"],
+    ["room-compact", { target: "room", area: "bad", layout: "compact" }, de ? "Raum Bad · kompakt" : "Room bath · compact"],
+    ["device-nonames", { target: "device", layout: "row", show_names: false }, de ? "Ohne Namen" : "Without names"],
+    ["room-missing", { target: "room", area: "flur", layout: "row" }, de ? "Bereich ohne Raum" : "Area that is no room"],
+  ];
+  const layout = q.get("layout");
+  const target = q.get("target");
+  if (layout || target) variants = [["single", { target: target || "device", area: q.get("area") || "kueche", layout: layout || "row" }, "Karte"]];
+  const grid = document.getElementById("grid");
+  const cards = [];
+  for (const [id, cfg, label] of variants) {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.innerHTML = `<span>${label}</span>`;
+    const card = document.createElement("cloudless-who-card");
+    card.id = id;
+    card.setConfig({ type: "custom:cloudless-who-card", ...cfg });
+    card.hass = hass;
+    slot.appendChild(card);
+    grid.appendChild(slot);
+    cards.push(card);
+  }
+  if (!layout && !target) {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.innerHTML = `<span>${de ? "Eingebettet (z. B. Kopf der Maestro-Karte)" : "Embedded (e.g. head of the Maestro card)"}</span>
+      <div class="maestro"><span class="clock">14:05</span><cloudless-who-switcher size="small" id="sw-small"></cloudless-who-switcher>
+      <cloudless-who-switcher id="sw-normal"></cloudless-who-switcher></div>`;
+    grid.appendChild(slot);
+  }
+  // HA hands out a new hass object whenever states change.
+  who.listeners.add(() => {
+    const next = { ...hass, states: { ...hass.states } };
+    for (const c of cards) c.hass = next;
+    mountHomeAssistant(next);
+  });
+  window.cards = cards;
+  await window.cloudlessWho.ready;
+  await new Promise((r) => setTimeout(r, 250));
+  if (scene === "pin") window.cloudlessWho.unlock();
+  window.harnessReady = true;
+</script>
+</body>
+</html>

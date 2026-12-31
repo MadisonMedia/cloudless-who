@@ -1,0 +1,82 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Cloudless Who is already set up. Persons, rights and devices are set on the Who page."
+    },
+    "step": {
+      "user": {
+        "title": "Set up Cloudless Who",
+        "description": "Who creates a person for every Home Assistant person with a user. HA admins become Who admins. Everything else is set on the Who page at [{url}]({url}); you also reach it through Configure here and through the gear in the card.",
+        "data": {
+          "sidebar": "Show Who in the sidebar"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cloudless Who",
+        "description": "The Who page is at [{url}]({url}). You also reach it through the gear in the Who card.",
+        "data": {
+          "sidebar": "Show Who in the sidebar"
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "room_person": {
+        "name": "{area} person"
+      }
+    }
+  },
+  "services": {
+    "set_room_person": {
+      "name": "Assign person to room",
+      "description": "Sets the person a room belongs to. Called by a user, it checks the right to assign rooms.",
+      "fields": {
+        "area": {
+          "name": "Room",
+          "description": "An area turned on as a room on the Who page."
+        },
+        "person": {
+          "name": "Person",
+          "description": "ID or name of the person, or none for nobody."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Cloudless Who is not set up."
+    },
+    "pin_required": {
+      "message": "This needs the PIN of the person."
+    },
+    "unauthorized": {
+      "message": "The active person may not do this."
+    },
+    "wrong_pin": {
+      "message": "Wrong PIN."
+    },
+    "locked": {
+      "message": "Too many wrong PINs. Try again later."
+    },
+    "not_selectable": {
+      "message": "This person cannot be chosen at this device."
+    },
+    "no_device": {
+      "message": "This connection belongs to no device."
+    },
+    "unknown_room": {
+      "message": "{area} is not a room of Cloudless Who. Turn the area on as a room on the Who page."
+    },
+    "unknown_person": {
+      "message": "Unknown person."
+    },
+    "invalid": {
+      "message": "Invalid input."
+    }
+  }
+}
